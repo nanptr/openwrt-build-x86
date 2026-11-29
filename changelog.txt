@@ -1,3 +1,13 @@
+25.12.6-r5 — 2026-11-29 20:32
+上游 openwrt-25.12 更新（2 个提交）：
+  - dnsmasq: cherrypick upstream to fix CVEs/vulns (2)
+  - dnsmasq: cherrypick upstream to fix CVEs/vulns
+本仓库变更：
+  - Preload nikki geodata/UI so boot needs no download
+  - Fix x86 OTA detection and br-lan bridge setup
+  - Bump tracked OpenWrt version to 25.12.6; auto-track upstream release tag
+  - Add daily upstream OpenWrt revision monitor
+
 25.12.6-r4 — 2026-11-29 17:02
 上游无新提交（重新构建）。
 本仓库变更：
@@ -87,14 +97,4 @@
 25.12.5-r80 — 2026-11-17 20:25
 上游 openwrt-25.12 更新（1 个提交）：
   - mpc85xx: relocate simpleImage loader to 0x3000000
-
-25.12.5-r79 — 2026-11-16 19:12
-上游 openwrt-25.12 更新（2 个提交）：
-  - px5g-mbedtls: reject unsupported -addext values
-  - px5g-mbedtls: fix the subjectAltName extension
-
-25.12.5-r78 — 2026-11-15 19:01
-上游 openwrt-25.12 更新（2 个提交）：
-  - ipq40xx: use board-specific Aruba BDFs
-  - ipq-wifi: add BDFs for IPQ4019 Aruba boards
 
