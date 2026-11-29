@@ -1,0 +1,77 @@
+#!/bin/sh
+# X86_64 双 2.5G 软路由首启默认值
+# 网口角色：eth0 = WAN（DHCP），eth1 = LAN（br-lan，192.168.10.1/24）
+# 如果实机插上后 WAN/LAN 反了，两种改法任选：
+#   1) 物理调换网线
+#   2) uci set network.wan.device='eth1'; uci set network.@device[0].ports='eth0'; uci commit network; reboot
+
+uci -q batch <<'EOF'
+# --- LAN ---
+delete network.lan
+set network.lan=interface
+set network.lan.device='br-lan'
+set network.lan.proto='static'
+set network.lan.ipaddr='192.168.10.1/24'
+set network.lan.ip6assign='60'
+
+delete network.@device[0]
+set network.@device[0]=device
+set network.@device[0].name='br-lan'
+set network.@device[0].type='bridge'
+set network.@device[0].ports='eth1'
+
+# --- WAN ---
+delete network.wan
+set network.wan=interface
+set network.wan.device='eth0'
+set network.wan.proto='dhcp'
+
+delete network.wan6
+set network.wan6=interface
+set network.wan6.device='eth0'
+set network.wan6.proto='dhcpv6'
+
+# --- ttyd 仅回环，由 nginx 反代到 /ttyd/ ---
+set ttyd.@ttyd[0].interface='127.0.0.1'
+set ttyd.@ttyd[0].port='7681'
+set ttyd.@ttyd[0].url_override='/ttyd/'
+set ttyd.@ttyd[0].check_origin='1'
+
+commit network
+commit ttyd
+EOF
+
+# --- ZeroTier 防火墙区域（接口名由网络 ID 派生，与本仓库 R6C 一致：ztyous6nse）---
+uci -q batch <<'EOF'
+delete firewall.zerotier
+set firewall.zerotier=zone
+set firewall.zerotier.name='zerotier'
+add_list firewall.zerotier.device='ztyous6nse'
+set firewall.zerotier.input='ACCEPT'
+set firewall.zerotier.output='ACCEPT'
+set firewall.zerotier.forward='ACCEPT'
+
+delete firewall.lan_to_zerotier
+set firewall.lan_to_zerotier=forwarding
+set firewall.lan_to_zerotier.src='lan'
+set firewall.lan_to_zerotier.dest='zerotier'
+
+delete firewall.zerotier_to_lan
+set firewall.zerotier_to_lan=forwarding
+set firewall.zerotier_to_lan.src='zerotier'
+set firewall.zerotier_to_lan.dest='lan'
+
+commit firewall
+EOF
+
+# OTA 下载走本机代理（凭据在 /etc/ota-proxy.conf，不进公开仓库）
+if [ -f /etc/ota-proxy.conf ] && ! grep -q OTA_PROXY_INJECTED /bin/ota 2>/dev/null; then
+	sed -i '2i [ -f /etc/ota-proxy.conf ] && . /etc/ota-proxy.conf # OTA_PROXY_INJECTED' /bin/ota
+fi
+
+# nikki 冷启动缓存跨 sysupgrade 保留；sysupgrade.conf 自引用，防止清单自身被重置
+for p in /etc/nikki-cache /etc/ota-proxy.conf /etc/sysupgrade.conf; do
+	grep -qx "$p" /etc/sysupgrade.conf 2>/dev/null || echo "$p" >> /etc/sysupgrade.conf
+done
+
+exit 0
