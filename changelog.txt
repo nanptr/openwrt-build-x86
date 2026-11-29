@@ -1,3 +1,11 @@
+25.12.6-r4 — 2026-11-29 17:02
+上游无新提交（重新构建）。
+本仓库变更：
+  - Preload nikki geodata/UI so boot needs no download
+  - Fix x86 OTA detection and br-lan bridge setup
+  - Bump tracked OpenWrt version to 25.12.6; auto-track upstream release tag
+  - Add daily upstream OpenWrt revision monitor
+
 25.12.6-r3 — 2026-11-29 15:04
 上游无新提交（重新构建）。
 本仓库变更：
@@ -89,12 +97,4 @@
 上游 openwrt-25.12 更新（2 个提交）：
   - ipq40xx: use board-specific Aruba BDFs
   - ipq-wifi: add BDFs for IPQ4019 Aruba boards
-
-25.12.5-r77 — 2026-11-13 19:09
-上游 openwrt-25.12 更新（5 个提交）：
-  - ipq806x: use custom Aruba AP-325 BDF
-  - ipq-wifi: add Aruba AP-325 BDF
-  - ipq-wifi: update to latest HEAD
-  - airoha: nvmem: fix SMC function ID for eFuse read
-  - airoha: backport nvmem support for SMC eFUSE
 
