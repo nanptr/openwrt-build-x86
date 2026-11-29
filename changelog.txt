@@ -1,3 +1,6 @@
+25.12.5-r1 — 2026-11-29 11:12
+上游无新提交（重新构建）。
+
 25.12.5-r87 — 2026-11-27 20:33
 上游 openwrt-25.12 更新（1 个提交）：
   - build: create CONTROL before writing files-sha256sum
@@ -95,6 +98,3 @@
 
 25.12.5-r75 — 2026-11-11 19:15
 上游 openwrt-25.12 更新（11 个提交）：
-  - ucode: backport ubus request prototype fix
-  - ucode: backport socket fix for 64-bit big-endian
-  - wifi-scripts: fix undeclared variable in service wifi-device injection
