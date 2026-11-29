@@ -1,12 +1,27 @@
 #!/bin/sh
 # X86_64 双 2.5G 软路由首启默认值
 # 网口角色：eth0 = WAN（DHCP），eth1 = LAN（br-lan，192.168.10.1/24）
-# 如果实机插上后 WAN/LAN 反了，两种改法任选：
-#   1) 物理调换网线
-#   2) uci set network.wan.device='eth1'; uci set network.@device[0].ports='eth0'; uci commit network; reboot
+# 要换角色只改下面两行，别再去改 @device[N] 索引。
 
-uci -q batch <<'EOF'
-# --- LAN ---
+LAN_PORT="eth1"
+WAN_PORT="eth0"
+# 只有一个网口（或命名不同）时退化为 eth0 做 LAN
+if [ ! -e "/sys/class/net/${LAN_PORT}" ]; then
+	LAN_PORT="eth0"
+	WAN_PORT="eth1"
+fi
+
+# 先按“名字”清掉已存在的 br-lan device 段。
+# 旧写法 delete network.@device[0] 是错的：默认 network 里 @device[0] 正是
+# br-lan 的匿名 bridge 段，删掉之后 set network.@device[0] 并不保证能重建，
+# 实测首启后 br-lan 压根不存在，LAN 直接失联（eth1 也永远进不了桥）。
+uci show network 2>/dev/null | sed -n "s/^network\.\([^.]*\)\.name='br-lan'$/\1/p" |
+while read -r s; do
+	uci -q delete "network.$s"
+done
+
+uci -q batch <<EOF
+# --- LAN（命名段 br_lan_dev，不再依赖匿名段索引）---
 delete network.lan
 set network.lan=interface
 set network.lan.device='br-lan'
@@ -14,21 +29,21 @@ set network.lan.proto='static'
 set network.lan.ipaddr='192.168.10.1/24'
 set network.lan.ip6assign='60'
 
-delete network.@device[0]
-set network.@device[0]=device
-set network.@device[0].name='br-lan'
-set network.@device[0].type='bridge'
-set network.@device[0].ports='eth1'
+delete network.br_lan_dev
+set network.br_lan_dev=device
+set network.br_lan_dev.name='br-lan'
+set network.br_lan_dev.type='bridge'
+add_list network.br_lan_dev.ports='${LAN_PORT}'
 
 # --- WAN ---
 delete network.wan
 set network.wan=interface
-set network.wan.device='eth0'
+set network.wan.device='${WAN_PORT}'
 set network.wan.proto='dhcp'
 
 delete network.wan6
 set network.wan6=interface
-set network.wan6.device='eth0'
+set network.wan6.device='${WAN_PORT}'
 set network.wan6.proto='dhcpv6'
 
 # --- ttyd 仅回环，由 nginx 反代到 /ttyd/ ---
@@ -41,7 +56,16 @@ commit network
 commit ttyd
 EOF
 
-# --- ZeroTier 防火墙区域（接口名由网络 ID 派生，与本仓库 R6C 一致：ztyous6nse）---
+# 自检：LAN 的 bridge 段没落盘就直接失败（uci-defaults 保留脚本，下次启动重试），
+# 免得又出现「首启能进系统但 LAN 没有 br-lan」这种只能靠串口才发现的状态。
+if [ "$(uci -q get network.br_lan_dev.name)" != "br-lan" ] ||
+	[ -z "$(uci -q get network.br_lan_dev.ports)" ]; then
+	echo "99-x86-64-defaults: FAILED to create br-lan device section" >&2
+	uci show network >&2 2>/dev/null
+	exit 1
+fi
+
+# --- ZeroTier 防火墙区域（接口名由网络 ID 派生：ztyous6nse）---
 uci -q batch <<'EOF'
 delete firewall.zerotier
 set firewall.zerotier=zone
