@@ -17,8 +17,10 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   TZ: Asia/Shanghai
   UPSTREAM_REPO: https://github.com/openwrt/openwrt
+  UPSTREAM_SLUG: openwrt/openwrt
   UPSTREAM_BRANCH: openwrt-25.12
   REVISION_FILE: openwrt-revision.txt
+  VERSION_FILE: openwrt-version.txt
 
 jobs:
   check:
@@ -46,19 +48,59 @@ jobs:
         fi
         echo "${latest}" > "${REVISION_FILE}"
 
-    - name: Commit updated revision
+    # 版本号不再手工维护：取「分支 HEAD 已包含的最新上游正式发布 tag」。
+    # 用 compare API 的 behind_by==0 判定 tag 已并入分支，避免把别的系列
+    # （如晚发布的 v24.10.x）误当成 25.12 的版本号。
+    - name: Resolve upstream release version
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
-        if [ "${LATEST_REVISION}" = "${CURRENT_REVISION}" ]; then
+        current="$(tr -d '\n' < "${VERSION_FILE}" 2>/dev/null || true)"
+        resolved=""
+        for tag in $(gh api "repos/${UPSTREAM_SLUG}/releases?per_page=15" \
+                       --jq '.[] | select(.prerelease == false and .draft == false) | .tag_name'); do
+          behind="$(gh api "repos/${UPSTREAM_SLUG}/compare/${tag}...${UPSTREAM_BRANCH}" \
+                      --jq '.behind_by' 2>/dev/null || echo unknown)"
+          echo "candidate ${tag}: behind_by=${behind}"
+          if [ "${behind}" = "0" ]; then
+            resolved="${tag#v}"
+            break
+          fi
+        done
+        if [ -z "${resolved}" ]; then
+          echo "No upstream release tag contained in ${UPSTREAM_BRANCH}; keeping ${current:-<none>}."
+          resolved="${current}"
+        fi
+        echo "LATEST_VERSION=${resolved}" >> "$GITHUB_ENV"
+        echo "CURRENT_VERSION=${current}" >> "$GITHUB_ENV"
+        echo "Version: ${current:-<none>} -> ${resolved:-<none>}"
+        if [ -n "${resolved}" ] && [ "${resolved}" != "${current}" ]; then
+          printf '%s\n' "${resolved}" > "${VERSION_FILE}"
+        fi
+
+    - name: Commit updated revision and version
+      run: |
+        if [ "${LATEST_REVISION}" = "${CURRENT_REVISION}" ] && [ "${LATEST_VERSION}" = "${CURRENT_VERSION}" ]; then
+          echo "Nothing to update."
           exit 0
         fi
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        git add "${REVISION_FILE}"
-        git commit -m "Bump ${UPSTREAM_BRANCH} to ${LATEST_REVISION}"
+        git add "${REVISION_FILE}" "${VERSION_FILE}"
+        if git diff --cached --quiet; then
+          echo "No staged changes."
+          exit 0
+        fi
+        msg="Bump ${UPSTREAM_BRANCH} to ${LATEST_REVISION}"
+        if [ "${LATEST_VERSION}" != "${CURRENT_VERSION}" ]; then
+          msg="${msg}, version ${LATEST_VERSION}"
+        fi
+        git commit -m "${msg}"
+        git pull --rebase
         git push
 
     - name: Trigger firmware build
-      if: env.LATEST_REVISION != env.CURRENT_REVISION
+      if: env.LATEST_REVISION != env.CURRENT_REVISION || env.LATEST_VERSION != env.CURRENT_VERSION
       env:
         GH_TOKEN: ${{ github.token }}
       run: gh workflow run build-openwrt.yml --ref main
