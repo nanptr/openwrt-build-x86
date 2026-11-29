@@ -98,4 +98,14 @@ for p in /etc/nikki-cache /etc/ota-proxy.conf /etc/sysupgrade.conf; do
 	grep -qx "$p" /etc/sysupgrade.conf 2>/dev/null || echo "$p" >> /etc/sysupgrade.conf
 done
 
+# 镜像内已内置 GeoSite.dat / geoip.metadb / ui（开机不再联网下载）。这里把 .dat 用
+# cp -p 落一份到 /etc/nikki-cache：保留 mtime，所以 /etc/rc.local 里「缓存比镜像新才
+# 覆盖」的判断平时不会命中（不会把缓存当成权威），只有用户手工更新过缓存才会生效。
+mkdir -p /etc/nikki-cache
+for f in GeoSite.dat geoip.metadb; do
+	if [ ! -f "/etc/nikki-cache/$f" ] && [ -f "/etc/nikki/run/$f" ]; then
+		cp -p "/etc/nikki/run/$f" "/etc/nikki-cache/$f" 2>/dev/null
+	fi
+done
+
 exit 0
