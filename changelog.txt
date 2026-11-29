@@ -1,3 +1,10 @@
+25.12.6-r3 — 2026-11-29 15:04
+上游无新提交（重新构建）。
+本仓库变更：
+  - Fix x86 OTA detection and br-lan bridge setup
+  - Bump tracked OpenWrt version to 25.12.6; auto-track upstream release tag
+  - Add daily upstream OpenWrt revision monitor
+
 25.12.5-r1 — 2026-11-29 11:12
 上游无新提交（重新构建）。
 
@@ -91,10 +98,3 @@
   - airoha: nvmem: fix SMC function ID for eFuse read
   - airoha: backport nvmem support for SMC eFUSE
 
-25.12.5-r76 — 2026-11-12 20:02
-上游 openwrt-25.12 更新（2 个提交）：
-  - ipq806x: set device-specific mac for AP-325
-  - imx: disable unused 8250 serial driver
-
-25.12.5-r75 — 2026-11-11 19:15
-上游 openwrt-25.12 更新（11 个提交）：
