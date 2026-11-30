@@ -1,3 +1,7 @@
+25.12.6-r6 — 2026-11-30 21:35
+上游 openwrt-25.12 更新（1 个提交）：
+  - Revert "mediatek: filogic: kn-1812: enable xsphy node"
+
 25.12.6-r5 — 2026-11-29 20:32
 上游 openwrt-25.12 更新（2 个提交）：
   - dnsmasq: cherrypick upstream to fix CVEs/vulns (2)
@@ -93,8 +97,4 @@
   - airoha: backport EN7581 NPU DT bindings
   - airoha: npu: update firmware loading patch to the upstream version
   - ipq40xx: fix LAN/WAN MAC address on ASUS Lyra Mini
-
-25.12.5-r80 — 2026-11-17 20:25
-上游 openwrt-25.12 更新（1 个提交）：
-  - mpc85xx: relocate simpleImage loader to 0x3000000
 
