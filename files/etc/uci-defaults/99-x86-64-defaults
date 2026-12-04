@@ -88,8 +88,27 @@ set firewall.zerotier_to_lan.dest='lan'
 commit firewall
 EOF
 
-# OTA 下载走本机代理（凭据在 /etc/ota-proxy.conf，不进公开仓库）
-if [ -f /etc/ota-proxy.conf ] && ! grep -q OTA_PROXY_INJECTED /bin/ota 2>/dev/null; then
+# OTA 下载走本机代理：GitHub Releases 在国内直连会超时（connect 阶段就挂）。
+# 凭据只在设备上生成，不进公开仓库；格式是 shell 片段，/bin/ota 的 fcurl 直接 source。
+if [ ! -s /etc/ota-proxy.conf ]; then
+	_port="$(uci -q get nikki.mixin.mixed_port)"
+	_user="$(uci -q get nikki.@authentication[0].username)"
+	_pass="$(uci -q get nikki.@authentication[0].password)"
+	_auth=""
+	if [ -n "$_pass" ]; then
+		_auth="${_user:-nikki}:${_pass}@"
+	fi
+	umask 077
+	{
+		echo "export http_proxy=http://${_auth}127.0.0.1:${_port:-7890}"
+		echo 'export https_proxy=$http_proxy'
+		echo 'export no_proxy=localhost,127.0.0.1,192.168.0.0/16'
+	} > /etc/ota-proxy.conf
+fi
+chmod 600 /etc/ota-proxy.conf 2>/dev/null
+
+# 老镜像的 /bin/ota 没有代理逻辑，靠开机注入这一行；新镜像的 fcurl 自己 source，重复无损
+if ! grep -q OTA_PROXY_INJECTED /bin/ota 2>/dev/null; then
 	sed -i '2i [ -f /etc/ota-proxy.conf ] && . /etc/ota-proxy.conf # OTA_PROXY_INJECTED' /bin/ota
 fi
 
