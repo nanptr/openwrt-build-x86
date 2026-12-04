@@ -1,3 +1,15 @@
+25.12.6-r7 — 2026-12-04 12:56
+上游 openwrt-25.12 更新（9 个提交）：
+  - kernel: load vmware net modules early
+  - imagebuilder: add command to list supported filesystems
+  - imagebuilder: align help text items
+  - imagebuilder: suppress rootfs image when filesystem specified
+  - imagebuilder: allow to specify filesystem
+  - bcm27xx: fix certain Pi 5 HAT+ card USB ports
+  - mac80211: rtw89: package the USB chips
+  - mac80211: add kmod-rtw89-8852au for RTL8852AU USB adapters
+  - mac80211: rtw89: backport USB support for RTL8852AU, RTL8852CU and RTL8922AU
+
 25.12.6-r6 — 2026-11-30 21:35
 上游 openwrt-25.12 更新（1 个提交）：
   - Revert "mediatek: filogic: kn-1812: enable xsphy node"
@@ -86,15 +98,3 @@
   - ramips: mt7620: enable LIST_HARDENED again
   - ramips: rt305x: keep the kernel code out of the first 32 KiB
   - ramips: free the padding in front of the kernel text
-  - generic: mips: keep module code out of the first 32 KiB
-  - ramips: mt7620: drop the workarounds for the EPC erratum
-  - ramips: mt7620: keep the kernel code out of the first 32 KiB
-
-25.12.5-r81 — 2026-11-18 20:27
-上游 openwrt-25.12 更新（5 个提交）：
-  - airoha: backport PCI mediatek-gen3 link speed/width patches
-  - airoha: backport NPU fix for missing streaming DMA mask
-  - airoha: backport EN7581 NPU DT bindings
-  - airoha: npu: update firmware loading patch to the upstream version
-  - ipq40xx: fix LAN/WAN MAC address on ASUS Lyra Mini
-
