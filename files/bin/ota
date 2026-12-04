@@ -21,6 +21,12 @@ sha256() {
 }
 
 fcurl() {
+    local rc
+    if [ -f /etc/ota-proxy.conf ]; then
+        ( . /etc/ota-proxy.conf; curl -L --fail --show-error "$@" ) && return 0
+        rc=$?
+        echo "ota: proxy attempt failed (rc=$rc), retrying without proxy" >&2
+    fi
     curl -L --fail --show-error "$@"
 }
 
