@@ -4,11 +4,11 @@ GitHub Actions full source build for **x86_64 软路由（N100 双 2.5G 网口�
 
 ## Build Target
 
-- Source: 官方 `github.com/openwrt/openwrt`，分支 `openwrt-25.12` HEAD（`openwrt-revision.txt` 跟踪）
+- Source: 官方 `github.com/openwrt/openwrt`，分支 `openwrt-25.12`；构建按 `openwrt-revision.txt` 里的 SHA 检出（文件为空或取不到该提交时才回落到分支 HEAD），每日检查任务负责推进该 SHA
 - Target: `x86/64`，Profile `Generic`
 - Rootfs partsize: `1024 MB`
-- 产物：`squashfs` + `ext4`，`.img.gz`，`combined` / `combined-efi` / `iso`
-  - **实机刷写用 `*-combined-efi.img.gz`**（UEFI 启动），legacy BIOS 机器用 `combined.img.gz`
+- 产物：`squashfs` + `ext4`（`.img.gz`，`combined` / `combined-efi`；不再构建/发布 `*.iso`）
+  - **OTA 与实机刷写镜像为 `*-squashfs-combined-efi.img.gz`**（UEFI 启动；legacy BIOS 机器可用 `*-squashfs-combined.img.gz`）；`ext4` 镜像仍会构建但不作为 OTA 发布镜像
 
 ## Build Config
 
@@ -28,7 +28,7 @@ GitHub Actions full source build for **x86_64 软路由（N100 双 2.5G 网口�
 - **网卡驱动：`kmod-igc`（Intel i225/i226 2.5G）+ `kmod-r8169` + `r8169-firmware`（Realtek 2.5G）** —— 两种主流双 2.5G 方案都能起网
 - 存储工具：`nvme-cli`、`smartmontools`、`parted`、`e2fsprogs`、`fdisk`、`kmod-usb-storage`/`uas`
 
-## 默认网络（首启生效，见 `files/etc/uci-defaults/99-x86-64-defaults`）
+## 默认网络（仅首次初始化时写入，见 `files/etc/uci-defaults/99-x86-64-defaults`；已存在 `br-lan` 命名段时不再覆写）
 
 | 项目 | 值 |
 |---|---|
@@ -40,29 +40,38 @@ GitHub Actions full source build for **x86_64 软路由（N100 双 2.5G 网口�
 **网口顺序**：x86 的 `eth0`/`eth1` 由 PCI 枚举顺序决定，不同主板可能相反。插上后如果 WAN/LAN 反了，任选其一：
 
 1. 物理调换两根网线
-2. `uci set network.wan.device='eth1'; uci set network.@device[0].ports='eth0'; uci commit network; reboot`
+2. 通过 UCI 命名段对调（修改后跨 OTA 升级保留，`99-x86-64-defaults` 检测到已存在 `br-lan` 时不会重置网络配置）：
+   ```sh
+   uci -q delete network.br_lan_dev.ports
+   uci add_list network.br_lan_dev.ports='eth0'
+   uci set network.wan.device='eth1'
+   uci set network.wan6.device='eth1'
+   uci commit network
+   reboot
+   ```
 
-序号对应关系（`eth0`/`eth1` ↔ 面板上的哪个口）请用 `ip -br link` 的 MAC 与机身丝印/`ethtool -p` 对一次，确认后写回本文件。
+序号对应关系（`eth0`/`eth1` ↔ 面板上的哪个口）请用 `ip -br link` 的 MAC 与机身丝印/`ethtool -p`（镜像已内置 `ethtool`）对一次，确认后写回本文件。
 
 ## OTA
 
-- `files/lib/upgrade/ota.sh` 里 `export_ota_url()` 同时接受 `generic` / `default-string` / `x86_64` 等 board_name，指向本仓库 Releases
-- 工作流生成的 `fw.json` 同时写入 `generic` 与 `default-string` 两个 key，避免 x86 的 board_name 差异导致 OTA 面板拿不到版本
-- OTA 版本文件：`version.latest` / `version.index` / `fw.json`，与 R6C 仓库格式一致
+- `files/lib/upgrade/ota.sh` 里 `export_ota_url()` 按 `/etc/openwrt_release` 的 `DISTRIB_TARGET=x86/*` 判定（不再枚举 `board_name`），指向本仓库 Releases
+- `/bin/ota` 与 `luci-app-ota` 读取 `version.latest` / `version.index` / `changelog.log` / `ota.footer.html`；请求时按需从 UCI 读取 `nikki` 代理配置（失败自动 `--noproxy '*'` 回落直连），不再使用 `/etc/ota-proxy.conf`
+- 工作流仍生成 `fw.json`，仅保留供外部工具参考（`/bin/ota` 与 `luci-app-ota` 不读取 `fw.json`）
 
 ## 使用
 
 1. 新建仓库（例如 `nanptr/openwrt-build-x86`），把本目录内容推上去
 2. Actions → `Build OpenWrt X86_64` → Run workflow
 3. 产物：`firmware-x86-64` artifact，以及自动生成的 `openwrt-v<版本>` Release
-4. 首次烧写：`combined-efi.img.gz` 解压后用 `dd`/Rufus/balenaEtcher 写盘（目标盘会被整盘覆盖）
-5. 起来后从 R6C 备份恢复 nikki 配置：
-   ```
-   tar -xzf r6c-etc.tar.gz -C / etc/nikki etc/nikki-cache
+4. 首次烧写：`*-squashfs-combined-efi.img.gz` 解压后用 `dd`/Rufus/balenaEtcher 写盘（目标盘会被整盘覆盖）
+5. 起来后从 R6C 备份恢复 nikki 配置（含 `/etc/config/nikki`）：
+   ```sh
+   tar -xzf r6c-etc.tar.gz -C / etc/config/nikki etc/nikki etc/nikki-cache
    uci set nikki.mixin.mixin_file_content=1
    uci commit nikki && /etc/init.d/nikki restart
    ```
-   注意把 `mixin.yaml` 里 6 个 listener 的 `listen: 192.168.10.1` 改成 `0.0.0.0`（x86 上监听 br-lan 地址也可以，但 0.0.0.0 更稳）
+   - 注意把 `mixin.yaml` 里 6 个 listener 的 `listen: 192.168.10.1` 改成 `0.0.0.0`（x86 上监听 br-lan 地址也可以，但 0.0.0.0 更稳）
+   - `/etc/ota-proxy.conf` 已不再存在：OTA 执行时会直接从 `nikki` 的 UCI 配置读取代理端口与凭据，恢复完配置后无需额外生成代理文件
 
 ## 与 R6C 仓库的差异
 
@@ -71,7 +80,7 @@ GitHub Actions full source build for **x86_64 软路由（N100 双 2.5G 网口�
 | Target | `rockchip/armv8` + `friendlyarm_nanopi-r6c` | `x86/64` + `Generic` |
 | RTC | `kmod-rtc-pcf8563` | 不需要（x86 有 CMOS） |
 | 网卡驱动 | 板载 GMAC | `kmod-igc` + `kmod-r8169` |
-| OTA board_name | `friendlyarm,nanopi-r6c` | `generic` / `default-string` 双 key |
-| 发布镜像 | `*-squashfs-sysupgrade.img.gz` | `*-combined-efi.img.gz` |
+| OTA 机型判定 | `friendlyarm,nanopi-r6c`（`board_name`） | `DISTRIB_TARGET=x86/*` |
+| 发布镜像 | `*-squashfs-sysupgrade.img.gz` | `*-squashfs-combined-efi.img.gz` |
 
 其余（nikki、docker、zerotier、diskman、ttyd、ota、ddns、uci-defaults 主体逻辑）保持一致，方便两台机器共用一套运维习惯。

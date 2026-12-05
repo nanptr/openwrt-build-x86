@@ -3,24 +3,25 @@
 # 网口角色：eth0 = WAN（DHCP），eth1 = LAN（br-lan，192.168.10.1/24）
 # 要换角色只改下面两行，别再去改 @device[N] 索引。
 
-LAN_PORT="eth1"
-WAN_PORT="eth0"
-# 只有一个网口（或命名不同）时退化为 eth0 做 LAN
-if [ ! -e "/sys/class/net/${LAN_PORT}" ]; then
-	LAN_PORT="eth0"
-	WAN_PORT="eth1"
-fi
+if [ "$(uci -q get network.br_lan_dev.name)" != "br-lan" ]; then
+	LAN_PORT="eth1"
+	WAN_PORT="eth0"
+	# 只有一个网口（或命名不同）时退化为 eth0 做 LAN
+	if [ ! -e "/sys/class/net/${LAN_PORT}" ]; then
+		LAN_PORT="eth0"
+		WAN_PORT="eth1"
+	fi
 
-# 先按“名字”清掉已存在的 br-lan device 段。
-# 旧写法 delete network.@device[0] 是错的：默认 network 里 @device[0] 正是
-# br-lan 的匿名 bridge 段，删掉之后 set network.@device[0] 并不保证能重建，
-# 实测首启后 br-lan 压根不存在，LAN 直接失联（eth1 也永远进不了桥）。
-uci show network 2>/dev/null | sed -n "s/^network\.\([^.]*\)\.name='br-lan'$/\1/p" |
-while read -r s; do
-	uci -q delete "network.$s"
-done
+	# 先按“名字”清掉已存在的 br-lan device 段。
+	# 旧写法 delete network.@device[0] 是错的：默认 network 里 @device[0] 正是
+	# br-lan 的匿名 bridge 段，删掉之后 set network.@device[0] 并不保证能重建，
+	# 实测首启后 br-lan 压根不存在，LAN 直接失联（eth1 也永远进不了桥）。
+	uci show network 2>/dev/null | sed -n "s/^network\.\([^.]*\)\.name='br-lan'$/\1/p" |
+	while read -r s; do
+		uci -q delete "network.$s"
+	done
 
-uci -q batch <<EOF
+	uci -q batch <<EOF
 # --- LAN（命名段 br_lan_dev，不再依赖匿名段索引）---
 delete network.lan
 set network.lan=interface
@@ -46,27 +47,33 @@ set network.wan6=interface
 set network.wan6.device='${WAN_PORT}'
 set network.wan6.proto='dhcpv6'
 
+commit network
+EOF
+
+	# 自检：LAN 的 bridge 段没落盘就直接失败（uci-defaults 保留脚本，下次启动重试），
+	# 免得又出现「首启能进系统但 LAN 没有 br-lan」这种只能靠串口才发现的状态。
+	if [ "$(uci -q get network.br_lan_dev.name)" != "br-lan" ] ||
+		[ -z "$(uci -q get network.br_lan_dev.ports)" ]; then
+		echo "99-x86-64-defaults: FAILED to create br-lan device section" >&2
+		uci show network >&2 2>/dev/null
+		exit 1
+	fi
+fi
+
 # --- ttyd 仅回环，由 nginx 反代到 /ttyd/ ---
+if [ -z "$(uci -q get ttyd.@ttyd[0].url_override)" ]; then
+	uci -q batch <<'EOF'
 set ttyd.@ttyd[0].interface='127.0.0.1'
 set ttyd.@ttyd[0].port='7681'
 set ttyd.@ttyd[0].url_override='/ttyd/'
 set ttyd.@ttyd[0].check_origin='1'
-
-commit network
 commit ttyd
 EOF
-
-# 自检：LAN 的 bridge 段没落盘就直接失败（uci-defaults 保留脚本，下次启动重试），
-# 免得又出现「首启能进系统但 LAN 没有 br-lan」这种只能靠串口才发现的状态。
-if [ "$(uci -q get network.br_lan_dev.name)" != "br-lan" ] ||
-	[ -z "$(uci -q get network.br_lan_dev.ports)" ]; then
-	echo "99-x86-64-defaults: FAILED to create br-lan device section" >&2
-	uci show network >&2 2>/dev/null
-	exit 1
 fi
 
 # --- ZeroTier 防火墙区域（接口名由网络 ID 派生：ztyous6nse）---
-uci -q batch <<'EOF'
+if [ -z "$(uci -q get firewall.zerotier)" ]; then
+	uci -q batch <<'EOF'
 delete firewall.zerotier
 set firewall.zerotier=zone
 set firewall.zerotier.name='zerotier'
@@ -87,44 +94,65 @@ set firewall.zerotier_to_lan.dest='lan'
 
 commit firewall
 EOF
-
-# OTA 下载走本机代理：GitHub Releases 在国内直连会超时（connect 阶段就挂）。
-# 凭据只在设备上生成，不进公开仓库；格式是 shell 片段，/bin/ota 的 fcurl 直接 source。
-if [ ! -s /etc/ota-proxy.conf ]; then
-	_port="$(uci -q get nikki.mixin.mixed_port)"
-	_user="$(uci -q get nikki.@authentication[0].username)"
-	_pass="$(uci -q get nikki.@authentication[0].password)"
-	_auth=""
-	if [ -n "$_pass" ]; then
-		_auth="${_user:-nikki}:${_pass}@"
-	fi
-	umask 077
-	{
-		echo "export http_proxy=http://${_auth}127.0.0.1:${_port:-7890}"
-		echo 'export https_proxy=$http_proxy'
-		echo 'export no_proxy=localhost,127.0.0.1,192.168.0.0/16'
-	} > /etc/ota-proxy.conf
 fi
-chmod 600 /etc/ota-proxy.conf 2>/dev/null
 
-# 老镜像的 /bin/ota 没有代理逻辑，靠开机注入这一行；新镜像的 fcurl 自己 source，重复无损
-if ! grep -q OTA_PROXY_INJECTED /bin/ota 2>/dev/null; then
-	sed -i '2i [ -f /etc/ota-proxy.conf ] && . /etc/ota-proxy.conf # OTA_PROXY_INJECTED' /bin/ota
-fi
+# 清理旧版本遗留的代理配置与 sysupgrade 清单条目（新版 /bin/ota 运行时读取 uci）
+sed -i '\#^/etc/ota-proxy.conf$#d' /etc/sysupgrade.conf 2>/dev/null || true
+rm -f /etc/ota-proxy.conf
 
 # nikki 冷启动缓存跨 sysupgrade 保留；sysupgrade.conf 自引用，防止清单自身被重置
-for p in /etc/nikki-cache /etc/ota-proxy.conf /etc/sysupgrade.conf; do
-	grep -qx "$p" /etc/sysupgrade.conf 2>/dev/null || echo "$p" >> /etc/sysupgrade.conf
+for p in /etc/nikki-cache /etc/sysupgrade.conf; do
+	grep -Fqx "$p" /etc/sysupgrade.conf 2>/dev/null || echo "$p" >> /etc/sysupgrade.conf
 done
 
-# 镜像内已内置 GeoSite.dat / geoip.metadb / ui（开机不再联网下载）。这里把 .dat 用
-# cp -p 落一份到 /etc/nikki-cache：保留 mtime，所以 /etc/rc.local 里「缓存比镜像新才
-# 覆盖」的判断平时不会命中（不会把缓存当成权威），只有用户手工更新过缓存才会生效。
-mkdir -p /etc/nikki-cache
-for f in GeoSite.dat geoip.metadb; do
-	if [ ! -f "/etc/nikki-cache/$f" ] && [ -f "/etc/nikki/run/$f" ]; then
-		cp -p "/etc/nikki/run/$f" "/etc/nikki-cache/$f" 2>/dev/null
+# 镜像内已内置 GeoSite.dat / geoip.metadb / ui（开机不再联网下载）。
+# 用内容 sha256（不依赖受 SOURCE_DATE_EPOCH 影响的 mtime）决定镜像与缓存谁生效：
+#   - 缓存文件或 .seeded 标记缺失：用镜像初始化缓存并写入标记；
+#   - 镜像哈希等于标记且缓存哈希不同：用户更新过缓存，用缓存覆盖镜像；
+#   - 镜像哈希不等于标记：仓库更新了 geodata，用镜像刷新缓存并更新标记。
+(
+	cache_dir="/etc/nikki-cache"
+	run_dir="/etc/nikki/run"
+	marker="$cache_dir/.seeded"
+	marker_tmp="$cache_dir/.seeded.tmp"
+	mkdir -p "$cache_dir" "$run_dir" 2>/dev/null || exit 0
+	: > "$marker_tmp" 2>/dev/null || exit 0
+	for f in GeoSite.dat geoip.metadb; do
+		img="$run_dir/$f"
+		cache="$cache_dir/$f"
+		if [ ! -f "$img" ]; then
+			[ -f "$cache" ] && cp -f "$cache" "$img" 2>/dev/null
+			continue
+		fi
+		img_h="$(sha256sum "$img" 2>/dev/null | awk '{print $1}')"
+		[ -n "$img_h" ] || continue
+		mark_h=""
+		if [ -f "$marker" ]; then
+			mark_h="$(awk -v name="$f" '$2 == name {print $1; exit}' "$marker" 2>/dev/null)"
+		fi
+		if [ ! -f "$cache" ] || [ -z "$mark_h" ]; then
+			if cp -f "$img" "$cache" 2>/dev/null; then
+				printf '%s  %s\n' "$img_h" "$f" >> "$marker_tmp"
+			fi
+		elif [ "$img_h" = "$mark_h" ]; then
+			cache_h="$(sha256sum "$cache" 2>/dev/null | awk '{print $1}')"
+			if [ -n "$cache_h" ] && [ "$cache_h" != "$img_h" ]; then
+				cp -f "$cache" "$img" 2>/dev/null
+			fi
+			printf '%s  %s\n' "$mark_h" "$f" >> "$marker_tmp"
+		else
+			if cp -f "$img" "$cache" 2>/dev/null; then
+				printf '%s  %s\n' "$img_h" "$f" >> "$marker_tmp"
+			else
+				printf '%s  %s\n' "$mark_h" "$f" >> "$marker_tmp"
+			fi
+		fi
+	done
+	if [ -s "$marker_tmp" ]; then
+		mv -f "$marker_tmp" "$marker" 2>/dev/null || rm -f "$marker_tmp" 2>/dev/null
+	else
+		rm -f "$marker_tmp" 2>/dev/null
 	fi
-done
+) 2>/dev/null || true
 
 exit 0

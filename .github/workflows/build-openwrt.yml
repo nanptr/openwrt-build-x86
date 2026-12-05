@@ -10,19 +10,17 @@ on:
       - configs/openwrt-x86-64.config
       - files/**
       - .github/workflows/build-openwrt.yml
-      - README.md
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: build-openwrt-${{ github.ref }}
-  cancel-in-progress: true
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: build-openwrt-${{ github.ref }}
+      cancel-in-progress: true
     outputs:
       source_revision: ${{ steps.source-meta.outputs.source_revision }}
       source_revision_short: ${{ steps.source-meta.outputs.source_revision_short }}
@@ -94,6 +92,23 @@ jobs:
       run: |
         git clone --filter=blob:none --single-branch -b "$REPO_BRANCH" "${{ matrix.repo_url }}" openwrt
         cd openwrt
+        target_rev=""
+        if [ -f "$GITHUB_WORKSPACE/openwrt-revision.txt" ]; then
+          target_rev="$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/openwrt-revision.txt")"
+        fi
+        if [ -n "$target_rev" ]; then
+          if git cat-file -e "${target_rev}^{commit}" 2>/dev/null || git fetch --filter=blob:none origin "$target_rev"; then
+            if git checkout -q "$target_rev"; then
+              echo "Checked out pinned revision ${target_rev}"
+            else
+              echo "::warning::Failed to checkout pinned revision ${target_rev}; keeping branch HEAD $(git rev-parse HEAD)"
+            fi
+          else
+            echo "::warning::Pinned revision ${target_rev} is not resolvable; keeping branch HEAD $(git rev-parse HEAD)"
+          fi
+        else
+          echo "::warning::openwrt-revision.txt is empty; keeping branch HEAD $(git rev-parse HEAD)"
+        fi
         echo "Building branch ${REPO_BRANCH} at $(git rev-parse HEAD)"
         ln -sf /workdir/openwrt "$GITHUB_WORKSPACE/openwrt"
 
@@ -202,6 +217,11 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: release-openwrt-${{ github.ref }}
+      cancel-in-progress: false
 
     steps:
     - name: Checkout
@@ -229,9 +249,9 @@ jobs:
           [ -f "$file" ] || continue
           base="$(basename "$file")"
           case "$base" in
-            # 只发布固件镜像和校验文件，跳过日志 / 构建信息 / 描述文件
-            *.img.gz|*sha256sums*) ;;
-            *.log|*.buildinfo|*.manifest|profiles.json) continue ;;
+            # 只发布固件镜像，校验文件在规范命名后重新生成；跳过上游 sha256sums / 日志 / 构建信息 / 描述文件
+            *.img.gz) ;;
+            *.log|*.buildinfo|*.manifest|profiles.json|*sha256sums*) continue ;;
             *) continue ;;
           esac
           cp "$file" "release-bundle/${RELEASE_DEVICE}-${base}"
@@ -241,50 +261,58 @@ jobs:
           echo "No firmware files found in release-assets."
           exit 1
         fi
+        ( cd release-bundle && sha256sum "${RELEASE_DEVICE}"-*.img.gz > "${RELEASE_DEVICE}-sha256sums" )
 
     - name: Generate changelog
       env:
         OTA_VERSION_KEY: ${{ needs.build.outputs.ota_version }}
         UPSTREAM_REPO: https://github.com/openwrt/openwrt
       run: |
-        new_rev="$(tr -d '\n' < openwrt-revision.txt)"
+        new_rev="$(tr -d '[:space:]' < openwrt-revision.txt)"
 
-        # 上次构建对应的上游 revision = openwrt-revision.txt 上一次被修改时的值
-        mapfile -t rev_commits < <(git log -n 2 --format=%H -- openwrt-revision.txt)
-        prev_rev=""
-        prev_bump_commit=""
-        if [ "${#rev_commits[@]}" -ge 2 ]; then
-          prev_bump_commit="${rev_commits[1]}"
-          prev_rev="$(git show "${prev_bump_commit}:openwrt-revision.txt" | tr -d '\n')"
-        fi
+        # 以最近一次更新 changelog.txt 的提交作为上次构建锚点
+        last_build_commit="$(git log -n 1 --format=%H -- changelog.txt || true)"
 
         echo "${OTA_VERSION_KEY} — $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')" > new-entry.txt
-        if [ -n "${prev_rev}" ] && [ "${prev_rev}" != "${new_rev}" ]; then
-          git fetch --filter=blob:none --no-tags "${UPSTREAM_REPO}" "${prev_rev}" "${new_rev}"
-          count="$(git rev-list --count "${prev_rev}..${new_rev}")"
-          echo "上游 openwrt-25.12 更新（${count} 个提交）：" >> new-entry.txt
-          git log -n 20 --format='  - %s' "${prev_rev}..${new_rev}" >> new-entry.txt
-          if [ "${count}" -gt 20 ]; then
-            echo "  - … 等共 ${count} 个提交" >> new-entry.txt
+        if [ -n "${last_build_commit}" ]; then
+          prev_rev="$(git show "${last_build_commit}:openwrt-revision.txt" 2>/dev/null | tr -d '[:space:]' || true)"
+          if [ -n "${prev_rev}" ] && [ -n "${new_rev}" ] && [ "${prev_rev}" != "${new_rev}" ]; then
+            git fetch --filter=blob:none --no-tags "${UPSTREAM_REPO}" "${prev_rev}" "${new_rev}"
+            count="$(git rev-list --count "${prev_rev}..${new_rev}")"
+            echo "上游 openwrt-25.12 更新（${count} 个提交）：" >> new-entry.txt
+            git log -n 20 --format='  - %s' "${prev_rev}..${new_rev}" >> new-entry.txt
+            if [ "${count}" -gt 20 ]; then
+              echo "  - … 等共 ${count} 个提交" >> new-entry.txt
+            fi
+          else
+            echo "上游无新提交（重新构建）。" >> new-entry.txt
           fi
-        else
-          echo "上游无新提交（重新构建）。" >> new-entry.txt
+
+          # 本仓库自上次构建以来的配置/脚本变更
+          changes="$(git log --format='  - %s' "${last_build_commit}..HEAD" -- . ':!openwrt-revision.txt' ':!changelog.txt' | grep -v -- '- Bump openwrt-' || true)"
+          if [ -n "${changes}" ]; then
+            {
+              echo "本仓库变更："
+              printf '%s\n' "${changes}"
+            } >> new-entry.txt
+          fi
         fi
 
-        # 本仓库自上次构建以来的配置/脚本变更
-        range="${prev_bump_commit:-$(git rev-list --max-parents=0 HEAD)}"
-        changes="$(git log --format='  - %s' "${range}..HEAD" -- . ':!openwrt-revision.txt' ':!changelog.txt' | grep -v -- '- Bump openwrt-' || true)"
-        if [ -n "${changes}" ]; then
-          {
-            echo "本仓库变更："
-            printf '%s\n' "${changes}"
-          } >> new-entry.txt
-        fi
-
-        # 累加到 changelog.txt，只保留最近 100 行，避免无限增长
+        # 累加到 changelog.txt，按完整条目块截断在 ~100 行以内，避免腰斩单条记录
         [ -f changelog.txt ] || touch changelog.txt
         { cat new-entry.txt; echo; cat changelog.txt; } > changelog.tmp
-        head -n 100 changelog.tmp > changelog.txt
+        awk -v max=100 '
+          BEGIN { RS = ""; ORS = "" }
+          {
+            sub(/\n+$/, "")
+            n = split($0, _, "\n")
+            add = (out == "" ? n : n + 1)
+            if (out != "" && total + add > max) exit
+            out = (out == "" ? $0 : out "\n\n" $0)
+            total += add
+          }
+          END { if (out != "") print out "\n" }
+        ' changelog.tmp > changelog.txt
 
         cp changelog.txt release-bundle/changelog.log
         echo "---- 本次 changelog 条目 ----"
@@ -311,9 +339,9 @@ jobs:
         OTA_RELEASES_URL: https://github.com/${{ github.repository }}/releases
         OTA_DOWNLOAD_BASE: https://github.com/${{ github.repository }}/releases/latest/download
       run: |
-        sysupgrade="$(find release-bundle -maxdepth 1 -type f -name 'x86-64-*combined-efi.img.gz' | head -n 1)"
+        sysupgrade="$(find release-bundle -maxdepth 1 -type f -name 'x86-64-*squashfs-combined-efi.img.gz' | sort | head -n 1)"
         if [ -z "$sysupgrade" ]; then
-          echo "Unable to locate x86-64 combined-efi image in release-bundle."
+          echo "Unable to locate x86-64 squashfs-combined-efi image in release-bundle."
           exit 1
         fi
         sysupgrade_name="$(basename "$sysupgrade")"
@@ -351,6 +379,16 @@ jobs:
           '}' \
           > release-bundle/fw.json
 
+    - name: Upload release
+      uses: softprops/action-gh-release@v3
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: openwrt-v${{ env.OWRT_VERSION }}
+        name: openwrt-v${{ env.OWRT_VERSION }}
+        body_path: release.txt
+        files: release-bundle/*
+
     - name: Commit changelog
       env:
         OTA_VERSION_KEY: ${{ needs.build.outputs.ota_version }}
@@ -363,24 +401,3 @@ jobs:
           git pull --rebase
           git push
         fi
-
-    - name: Remove stale changelog logs from release
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        tag="openwrt-v${OWRT_VERSION}"
-        for f in $(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
-                     --json assets --jq '.assets[].name | select(endswith(".log"))'); do
-          echo "Removing stale asset: $f"
-          gh release delete-asset "$tag" "$f" --repo "$GITHUB_REPOSITORY" --yes
-        done
-
-    - name: Upload release
-      uses: softprops/action-gh-release@v3
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        tag_name: openwrt-v${{ env.OWRT_VERSION }}
-        name: openwrt-v${{ env.OWRT_VERSION }}
-        body_path: release.txt
-        files: release-bundle/*
