@@ -1,3 +1,10 @@
+25.12.6-r10 — 2026-12-05 10:01
+上游无新提交（重新构建）。
+本仓库变更：
+  - review fixes: OTA proxy/cancel, first-boot idempotency, release metadata
+  - uci-defaults: 用 uci nikki 凭据生成 /etc/ota-proxy.conf
+  - ota: 下载走 /etc/ota-proxy.conf 代理，失败回落直连
+
 25.12.6-r7 — 2026-12-04 12:56
 上游 openwrt-25.12 更新（9 个提交）：
   - kernel: load vmware net modules early
@@ -91,10 +98,3 @@
   - ramips: mt7620: keep the kernel code out of the first 32 KiB
 本仓库变更：
   - uci-defaults: restore OTA proxy injection and nikki cache persistence
-
-25.12.5-r82 — 2026-11-19 20:08
-上游 openwrt-25.12 更新（7 个提交）：
-  - airoha: Fix NPU mailbox DMA direction (CVE-2026-68330)
-  - ramips: mt7620: enable LIST_HARDENED again
-  - ramips: rt305x: keep the kernel code out of the first 32 KiB
-  - ramips: free the padding in front of the kernel text
