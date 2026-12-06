@@ -1,3 +1,27 @@
+25.12.6-r11 — 2026-12-06 20:00
+上游 openwrt-25.12 更新（21 个提交）：
+  - base-files: sysupgrade: keep changed apk conffiles with -o
+  - ramips: eip93: fix AEAD setkey template lookup on 6.12
+  - wifi-scripts: add EHT beamforming options to hostapd config
+  - zlib: drop the ARM inflate patches
+  - zlib: update to 1.3.2
+  - dsl-vrx200-firmware-xdsl: extract tarballs with --no-same-owner
+  - kernel: pcnet32: load module at boot
+  - libevent2: update to 2.1.13
+  - libiwinfo: update to Git HEAD (2026-11-28)
+  - ramips: mt76x8: fix MT7663 EEPROM cell for MERCUSYS MB130-4G v1
+  - kernel: fix mv88e6xxx ports without a PCS
+  - kernel: backport pppoe fix for the lockless session lookup
+  - linux-firmware: rtl8852ce-firmware: ship firmware format 2
+  - linux-firmware: rtl8922ae-firmware: ship firmware format 4
+  - mwlwifi: fix 802.11w and WPA3 on 88W8964
+  - kernel: bump 6.12 to 6.12.120
+  - kernel: bump 6.12 to 6.12.119
+  - mac80211: handle sk_requests_wifi_status upstream backport
+  - mbedtls: update to 3.6.8
+  - mac80211: realtek: relax 8822B 2.4 GHz ETSI EDCCA threshold
+  - … 等共 21 个提交
+
 25.12.6-r10 — 2026-12-05 10:01
 上游无新提交（重新构建）。
 本仓库变更：
@@ -57,44 +81,3 @@
 上游 openwrt-25.12 更新（2 个提交）：
   - ppp: fix default config
   - ppp: update MPPE options in PPTP configuration
-
-25.12.5-r85 — 2026-11-24 22:02
-上游 openwrt-25.12 更新（17 个提交）：
-  - ipq40xx: fix sysupgrade images for Netgear Orbi
-  - airoha: fix watchdog zero clock frequency (CVE-2026-68356)
-  - airoha: fix MDIO regmap error handling (CVE-2025-68187)
-  - ipq806x: refresh patches
-  - ipq806x: backport stmmac UDP checksum fixes
-  - rockchip: enable SDIO Wi-Fi on NanoPi R2S Plus
-  - generic: backport SDIO UHS fixes for cards misreporting S18A
-  - tools/7z: update to 26.03
-  - linux-firmware: update to 20261019
-  - linux-firmware: update to 20260916
-  - linux-firmware: update to 20260910
-  - linux-firmware: update to 20260810
-  - linux-firmware: update 20260622
-  - linux-firmware: update to 20260519
-  - firmware: better specify the supported WiFi chip for basic AN7581 NPU FW
-  - linux-firmware: update to 20260410
-  - linux-firmware: update to 20260309
-
-25.12.5-r84 — 2026-11-23 20:19
-上游 openwrt-25.12 更新（4 个提交）：
-  - kernel: bump 6.12 to 6.12.118
-  - kernel: bump 6.12 to 6.12.117
-  - kernel: add missing patch headers
-  - kernel: add missing patch header lines
-本仓库变更：
-  - uci-defaults: restore OTA proxy injection and nikki cache persistence
-
-25.12.5-r83 — 2026-11-22 10:13
-上游 openwrt-25.12 更新（7 个提交）：
-  - airoha: Fix NPU mailbox DMA direction (CVE-2026-68330)
-  - ramips: mt7620: enable LIST_HARDENED again
-  - ramips: rt305x: keep the kernel code out of the first 32 KiB
-  - ramips: free the padding in front of the kernel text
-  - generic: mips: keep module code out of the first 32 KiB
-  - ramips: mt7620: drop the workarounds for the EPC erratum
-  - ramips: mt7620: keep the kernel code out of the first 32 KiB
-本仓库变更：
-  - uci-defaults: restore OTA proxy injection and nikki cache persistence
