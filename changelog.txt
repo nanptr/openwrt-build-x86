@@ -1,3 +1,26 @@
+25.12.6-r12 — 2026-12-07 21:22
+上游 openwrt-25.12 更新（20 个提交）：
+  - libpcap: update to 1.10.7
+  - mediatek: comfast cf-wr632ax: add all-in-UBI layout
+  - mediatek: filogic: comfast cf-wr632ax: replace label with openwrt,netdev-name
+  - mediatek: filogic: comfast cf-wr632ax: add fan tachometer & increase PWM period
+  - hostapd: fix GTK rekey on dynamic VLANs
+  - hostapd: backport the VLAN of the PSK on FT-PSK roaming
+  - hostapd: ucode: don't crash in set_bss_order() on a BSS that is gone
+  - hostapd: ubus bss_transition_request frees its neighbour report buffer
+  - hostapd: ubus bss_transition_request refuses values its fields cannot hold
+  - hostapd: ubus: drop the bans of a BSS that goes away
+  - hostapd: ubus: count a reference only for a BSS object that was added
+  - hostapd: ubus: count a reference only for a BSS object that was added
+  - hostapd: stop building the MBO transition IE from uninitialised values
+  - hostapd: ucode: fix per-station PSK list parsing in sta_auth
+  - airoha: fix TX fragment loop handling
+  - ipq40xx: include TP-Link Deco M5 board data
+  - ipq40xx: add support for TP-Link Deco-M5
+  - kernel: add kmod-leds-lp5521
+  - ucode: mark source file handles close-on-exec
+  - kselftests-bpf: prevent target flags leaking through SAN_LDFLAGS
+
 25.12.6-r11 — 2026-12-06 20:00
 上游 openwrt-25.12 更新（21 个提交）：
   - base-files: sysupgrade: keep changed apk conffiles with -o
@@ -72,12 +95,3 @@
 
 25.12.5-r1 — 2026-11-29 11:12
 上游无新提交（重新构建）。
-
-25.12.5-r87 — 2026-11-27 20:33
-上游 openwrt-25.12 更新（1 个提交）：
-  - build: create CONTROL before writing files-sha256sum
-
-25.12.5-r86 — 2026-11-25 21:30
-上游 openwrt-25.12 更新（2 个提交）：
-  - ppp: fix default config
-  - ppp: update MPPE options in PPTP configuration
