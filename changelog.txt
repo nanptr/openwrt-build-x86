@@ -1,3 +1,10 @@
+25.12.6-r13 — 2026-12-08 23:19
+上游 openwrt-25.12 更新（4 个提交）：
+  - ucode: close source files after their compilation
+  - mac80211: update to version 6.18.67
+  - kernel: bump 6.12 to 6.12.121
+  - airoha: an7583: add PCIe PHY and controllers support
+
 25.12.6-r12 — 2026-12-07 21:22
 上游 openwrt-25.12 更新（20 个提交）：
   - libpcap: update to 1.10.7
@@ -85,13 +92,3 @@
   - Fix x86 OTA detection and br-lan bridge setup
   - Bump tracked OpenWrt version to 25.12.6; auto-track upstream release tag
   - Add daily upstream OpenWrt revision monitor
-
-25.12.6-r3 — 2026-11-29 15:04
-上游无新提交（重新构建）。
-本仓库变更：
-  - Fix x86 OTA detection and br-lan bridge setup
-  - Bump tracked OpenWrt version to 25.12.6; auto-track upstream release tag
-  - Add daily upstream OpenWrt revision monitor
-
-25.12.5-r1 — 2026-11-29 11:12
-上游无新提交（重新构建）。
