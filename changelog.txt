@@ -1,3 +1,7 @@
+25.12.6-r14 — 2026-12-10 00:44
+上游 openwrt-25.12 更新（1 个提交）：
+  - airoha: replace all the clk patches with upstream version
+
 25.12.6-r13 — 2026-12-08 23:19
 上游 openwrt-25.12 更新（4 个提交）：
   - ucode: close source files after their compilation
