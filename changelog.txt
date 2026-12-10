@@ -1,3 +1,17 @@
+25.12.6-r15 — 2026-12-11 02:42
+上游 openwrt-25.12 更新（11 个提交）：
+  - wifi-scripts: restore noscan for sta/adhoc/mesh
+  - wifi-scripts: fix handling for 0 dBm TX power setting
+  - ath79: support for TP-Link Festa F52-Outdoor v1
+  - ath79: refactor eap225-outdoor-v3.dts for resuse
+  - tools: firmware-utils: update to Git HEAD (2026-12-07)
+  - tools: firmware-utils: add mkrkboot and mkhsfls
+  - tools: firmware-utils: update to Git HEAD (2026-09-30)
+  - tools: firmware-utils: update to Git HEAD (2026-07-30)
+  - tools: firmware-utils: update to Git HEAD (2026-07-19)
+  - firmware-utils: update to Git HEAD (2026-05-04)
+  - firmware-utils: update to Git HEAD (2026-04-09)
+
 25.12.6-r14 — 2026-12-10 00:44
 上游 openwrt-25.12 更新（1 个提交）：
   - airoha: replace all the clk patches with upstream version
@@ -78,21 +92,3 @@
 25.12.6-r6 — 2026-11-30 21:35
 上游 openwrt-25.12 更新（1 个提交）：
   - Revert "mediatek: filogic: kn-1812: enable xsphy node"
-
-25.12.6-r5 — 2026-11-29 20:32
-上游 openwrt-25.12 更新（2 个提交）：
-  - dnsmasq: cherrypick upstream to fix CVEs/vulns (2)
-  - dnsmasq: cherrypick upstream to fix CVEs/vulns
-本仓库变更：
-  - Preload nikki geodata/UI so boot needs no download
-  - Fix x86 OTA detection and br-lan bridge setup
-  - Bump tracked OpenWrt version to 25.12.6; auto-track upstream release tag
-  - Add daily upstream OpenWrt revision monitor
-
-25.12.6-r4 — 2026-11-29 17:02
-上游无新提交（重新构建）。
-本仓库变更：
-  - Preload nikki geodata/UI so boot needs no download
-  - Fix x86 OTA detection and br-lan bridge setup
-  - Bump tracked OpenWrt version to 25.12.6; auto-track upstream release tag
-  - Add daily upstream OpenWrt revision monitor
