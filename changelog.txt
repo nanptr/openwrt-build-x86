@@ -1,3 +1,24 @@
+25.12.6-r16 — 2026-12-12 04:41
+上游 openwrt-25.12 更新（18 个提交）：
+  - airoha: an7581: wire Serdes ports to the SCU PHY provider
+  - airoha: an7581: replace USB patch with upstream version
+  - ramips: fix compatible of Wavlink WL-WN531G3-A2
+  - dropbear: fix authentication checks for root
+  - dropbear: update to 2026.95
+  - dropbear: enable P-384 by default and prefer it over P-256
+  - dropbear: enable ECDSA by default for backward compatibility
+  - dropbear: bump to 2026.94
+  - dropbear: drop obsolete rsa-sha2-256 pubkey patch
+  - dropbear: bump to 2026.92
+  - dropbear: bump to 2026.91
+  - kernel: qca8k: make MAC_PWR_SEL configurable from DT
+  - ipq806x: set qca8k MAC_PWR_SEL per board
+  - ipq806x: restore pre-DSA RGMII RX delay
+  - kernel: qca8k: document MAC_PWR_SEL voltage flags
+  - mvebu: ripe_atlas-v5: build initramfs as FIT with DTB
+  - uhttpd: harden default keygen ECC curve (P-384)
+  - uhttpd: use hexdump -v for the certificate ID
+
 25.12.6-r15 — 2026-12-11 02:42
 上游 openwrt-25.12 更新（11 个提交）：
   - wifi-scripts: restore noscan for sta/adhoc/mesh
@@ -76,19 +97,3 @@
   - review fixes: OTA proxy/cancel, first-boot idempotency, release metadata
   - uci-defaults: 用 uci nikki 凭据生成 /etc/ota-proxy.conf
   - ota: 下载走 /etc/ota-proxy.conf 代理，失败回落直连
-
-25.12.6-r7 — 2026-12-04 12:56
-上游 openwrt-25.12 更新（9 个提交）：
-  - kernel: load vmware net modules early
-  - imagebuilder: add command to list supported filesystems
-  - imagebuilder: align help text items
-  - imagebuilder: suppress rootfs image when filesystem specified
-  - imagebuilder: allow to specify filesystem
-  - bcm27xx: fix certain Pi 5 HAT+ card USB ports
-  - mac80211: rtw89: package the USB chips
-  - mac80211: add kmod-rtw89-8852au for RTL8852AU USB adapters
-  - mac80211: rtw89: backport USB support for RTL8852AU, RTL8852CU and RTL8922AU
-
-25.12.6-r6 — 2026-11-30 21:35
-上游 openwrt-25.12 更新（1 个提交）：
-  - Revert "mediatek: filogic: kn-1812: enable xsphy node"
