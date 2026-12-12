@@ -177,7 +177,7 @@ jobs:
         cd openwrt
         unset FILES FILES_DIR
         make defconfig
-        grep -E 'CONFIG_TARGET_|CONFIG_PACKAGE_(dockerd|docker|docker-compose|nginx-ssl|luci-nginx|nikki|luci-app-zerotier|luci-app-nikki)|CONFIG_LUCI_LANG_zh_Hans|CONFIG_KERNEL_CGROUP_DEVICE|CONFIG_DOCKER_CGROUP_OPTIONS' .config
+        grep -E 'CONFIG_TARGET_|CONFIG_PACKAGE_(dockerd|docker|docker-compose|nginx-ssl|luci-nginx|nikki|luci-app-zerotier|luci-app-nikki|kmod-wireguard|wireguard-tools|luci-proto-wireguard|rpcd-mod-wireguard)|CONFIG_LUCI_LANG_zh_Hans|CONFIG_KERNEL_CGROUP_DEVICE|CONFIG_DOCKER_CGROUP_OPTIONS' .config
 
     - name: Download packages
       run: |
