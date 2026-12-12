@@ -1,3 +1,10 @@
+25.12.6-r18 — 2026-12-13 03:21
+上游 openwrt-25.12 更新（4 个提交）：
+  - net: mediatek: retire only the expired bridge subflow
+  - ipq806x: mr42/mr52: power the TLC59108 LED controller
+  - busybox: backport udhcpc, nslookup, tar and awk fixes
+  - busybox: backport tar fixes from 1.38.0
+
 25.12.6-r17 — 2026-12-12 12:57
 上游无新提交（重新构建）。
 本仓库变更：
@@ -71,27 +78,3 @@
   - kernel: add kmod-leds-lp5521
   - ucode: mark source file handles close-on-exec
   - kselftests-bpf: prevent target flags leaking through SAN_LDFLAGS
-
-25.12.6-r11 — 2026-12-06 20:00
-上游 openwrt-25.12 更新（21 个提交）：
-  - base-files: sysupgrade: keep changed apk conffiles with -o
-  - ramips: eip93: fix AEAD setkey template lookup on 6.12
-  - wifi-scripts: add EHT beamforming options to hostapd config
-  - zlib: drop the ARM inflate patches
-  - zlib: update to 1.3.2
-  - dsl-vrx200-firmware-xdsl: extract tarballs with --no-same-owner
-  - kernel: pcnet32: load module at boot
-  - libevent2: update to 2.1.13
-  - libiwinfo: update to Git HEAD (2026-11-28)
-  - ramips: mt76x8: fix MT7663 EEPROM cell for MERCUSYS MB130-4G v1
-  - kernel: fix mv88e6xxx ports without a PCS
-  - kernel: backport pppoe fix for the lockless session lookup
-  - linux-firmware: rtl8852ce-firmware: ship firmware format 2
-  - linux-firmware: rtl8922ae-firmware: ship firmware format 4
-  - mwlwifi: fix 802.11w and WPA3 on 88W8964
-  - kernel: bump 6.12 to 6.12.120
-  - kernel: bump 6.12 to 6.12.119
-  - mac80211: handle sk_requests_wifi_status upstream backport
-  - mbedtls: update to 3.6.8
-  - mac80211: realtek: relax 8822B 2.4 GHz ETSI EDCCA threshold
-  - … 等共 21 个提交
