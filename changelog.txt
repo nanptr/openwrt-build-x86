@@ -1,3 +1,19 @@
+25.12.6-r21 — 2026-12-16 07:23
+上游 openwrt-25.12 更新（13 个提交）：
+  - procd: cherry pick security fixes
+  - uclient: increase read buffer size to 16 KiB
+  - odhcpd: update to Git openwrt-25.12 (2026-12-14)
+  - base-files: keep interface device when migrating bridges
+  - kernel: backport mt7530 VLAN fixes from v7.1
+  - openssl: update to 3.5.10
+  - dnsmasq: cherrypick upstream to fix CVEs/vulns (3)
+  - apm821xx: fix ndfc ECC correction byte order
+  - imagebuilder: fix parsing ABI for apk packages
+  - build: fix doubled feed path in package source
+  - build: publish Packages.manifest for apk repositories
+  - build: add additional apk tags
+  - bmips: sercomm: use the relocate loader for the kernel
+
 25.12.6-r18 — 2026-12-13 03:21
 上游 openwrt-25.12 更新（4 个提交）：
   - net: mediatek: retire only the expired bridge subflow
