@@ -1,3 +1,21 @@
+25.12.6-r22 — 2026-12-16 23:38
+上游 openwrt-25.12 更新（15 个提交）：
+  - build: do not ignore apk del errors
+  - build: do not attempt to `apk del` unknown packages
+  - build: move --no-scripts argument out of apk_target definition
+  - kernel: net: bridge: fix ARP proxy MAC comparison
+  - umbim: register the network's DNS servers as peer DNS
+  - build: skip Linksys factory image padding without PAGESIZE
+  - kernel: bump 6.12 to 6.12.122
+  - ipq806x: mr52: mux bit-banged mdio pins to gpio function
+  - airoha: use Airoha I2C compatible for AN7581 and AN7583
+  - airoha: backport i2c patch merged upstream
+  - Revert "build: add additional apk tags"
+  - ustream-ssl: cherry pick security fixes
+  - libiwinfo: update to Git HEAD (2026-12-16)
+  - libiwinfo: update to Git HEAD (2026-12-08)
+  - nat46: update to Git HEAD (2026-12-14)
+
 25.12.6-r21 — 2026-12-16 07:23
 上游 openwrt-25.12 更新（13 个提交）：
   - procd: cherry pick security fixes
@@ -71,26 +89,3 @@
   - mac80211: update to version 6.18.67
   - kernel: bump 6.12 to 6.12.121
   - airoha: an7583: add PCIe PHY and controllers support
-
-25.12.6-r12 — 2026-12-07 21:22
-上游 openwrt-25.12 更新（20 个提交）：
-  - libpcap: update to 1.10.7
-  - mediatek: comfast cf-wr632ax: add all-in-UBI layout
-  - mediatek: filogic: comfast cf-wr632ax: replace label with openwrt,netdev-name
-  - mediatek: filogic: comfast cf-wr632ax: add fan tachometer & increase PWM period
-  - hostapd: fix GTK rekey on dynamic VLANs
-  - hostapd: backport the VLAN of the PSK on FT-PSK roaming
-  - hostapd: ucode: don't crash in set_bss_order() on a BSS that is gone
-  - hostapd: ubus bss_transition_request frees its neighbour report buffer
-  - hostapd: ubus bss_transition_request refuses values its fields cannot hold
-  - hostapd: ubus: drop the bans of a BSS that goes away
-  - hostapd: ubus: count a reference only for a BSS object that was added
-  - hostapd: ubus: count a reference only for a BSS object that was added
-  - hostapd: stop building the MBO transition IE from uninitialised values
-  - hostapd: ucode: fix per-station PSK list parsing in sta_auth
-  - airoha: fix TX fragment loop handling
-  - ipq40xx: include TP-Link Deco M5 board data
-  - ipq40xx: add support for TP-Link Deco-M5
-  - kernel: add kmod-leds-lp5521
-  - ucode: mark source file handles close-on-exec
-  - kselftests-bpf: prevent target flags leaking through SAN_LDFLAGS
