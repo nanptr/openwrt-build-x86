@@ -71,6 +71,21 @@ commit ttyd
 EOF
 fi
 
+# --- nginx（LuCI 走 nginx+uwsgi；不要用 uhttpd 顶替）---
+# sysupgrade 后 /etc/nginx/uci.conf（包自带符号链接 -> /var/lib/nginx/uci.conf）
+# 可能被删掉，nginx_init 会退到不存在的 /etc/nginx/nginx.conf 而启动失败，
+# 表现就是 LuCI 整站失联（80/443 无监听）。这里把链接补回来并拉起 nginx。
+if [ -x /etc/init.d/nginx ] && [ ! -e /etc/nginx/uci.conf ] && [ ! -L /etc/nginx/uci.conf ]; then
+	ln -s /var/lib/nginx/uci.conf /etc/nginx/uci.conf
+fi
+if [ -x /etc/init.d/uhttpd ]; then
+	/etc/init.d/uhttpd disable
+	/etc/init.d/uhttpd running && /etc/init.d/uhttpd stop
+fi
+if [ -x /etc/init.d/nginx ] && ! /etc/init.d/nginx running; then
+	/etc/init.d/nginx start
+fi
+
 # --- ZeroTier 防火墙区域（接口名由网络 ID 派生：ztyous6nse）---
 if [ -z "$(uci -q get firewall.zerotier)" ]; then
 	uci -q batch <<'EOF'
