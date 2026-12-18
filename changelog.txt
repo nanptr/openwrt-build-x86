@@ -1,3 +1,8 @@
+25.12.6-r25 — 2026-12-19 07:52
+上游无新提交（重新构建）。
+本仓库变更：
+  - ota: 修补 sysupgrade 后 /etc/nginx/uci.conf 丢失导致 LuCI 失联
+
 25.12.6-r24 — 2026-12-18 18:15
 上游 openwrt-25.12 更新（8 个提交）：
   - airoha: add pinctrl fixes for AN7581 and AN7583
