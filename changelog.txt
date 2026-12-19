@@ -1,3 +1,11 @@
+25.12.6-r26 — 2026-12-19 17:58
+上游 openwrt-25.12 更新（5 个提交）：
+  - wifi-scripts: fix: proxy ARP is incorrectly applied for WDS clients
+  - airoha: introduce device tree overlay support for AN7583
+  - airoha: introduce device tree overlay support for AN7581
+  - airoha: enable device tree overlay support
+  - uboot-airoha: enable OF_LIBFDT_OVERLAY support
+
 25.12.6-r25 — 2026-12-19 07:52
 上游无新提交（重新构建）。
 本仓库变更：
@@ -80,21 +88,3 @@
   - mvebu: ripe_atlas-v5: build initramfs as FIT with DTB
   - uhttpd: harden default keygen ECC curve (P-384)
   - uhttpd: use hexdump -v for the certificate ID
-
-25.12.6-r15 — 2026-12-11 02:42
-上游 openwrt-25.12 更新（11 个提交）：
-  - wifi-scripts: restore noscan for sta/adhoc/mesh
-  - wifi-scripts: fix handling for 0 dBm TX power setting
-  - ath79: support for TP-Link Festa F52-Outdoor v1
-  - ath79: refactor eap225-outdoor-v3.dts for resuse
-  - tools: firmware-utils: update to Git HEAD (2026-12-07)
-  - tools: firmware-utils: add mkrkboot and mkhsfls
-  - tools: firmware-utils: update to Git HEAD (2026-09-30)
-  - tools: firmware-utils: update to Git HEAD (2026-07-30)
-  - tools: firmware-utils: update to Git HEAD (2026-07-19)
-  - firmware-utils: update to Git HEAD (2026-05-04)
-  - firmware-utils: update to Git HEAD (2026-04-09)
-
-25.12.6-r14 — 2026-12-10 00:44
-上游 openwrt-25.12 更新（1 个提交）：
-  - airoha: replace all the clk patches with upstream version
