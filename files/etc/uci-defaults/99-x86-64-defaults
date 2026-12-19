@@ -170,4 +170,22 @@ done
 	fi
 ) 2>/dev/null || true
 
+# yamabiko：清理旧版 sysupgrade.conf 冗余条目（避免遮蔽固件 init/rc.local 或把大二进制打进备份），
+# 仅保留 /etc/yamabiko/（toml 配置）；首启把 /rom 版 init 脚本对齐到 /etc/init.d/yamabiko
+# （避免旧机 sysupgrade.tgz 还原的旧 init 遮蔽新版 ensure_binary），若有配置则启用并启动服务
+for p in /opt/yamabiko/ /opt/yamabiko /etc/init.d/yamabiko /etc/rc.d/S95yamabiko /etc/rc.d/K10yamabiko /etc/rc.local; do
+	if grep -Fqx "$p" /etc/sysupgrade.conf 2>/dev/null; then
+		esc="$(printf '%s\n' "$p" | sed 's/\./\\./g')"
+		sed -i "\\#^${esc}\$#d" /etc/sysupgrade.conf 2>/dev/null || true
+	fi
+done
+grep -Fqx /etc/yamabiko/ /etc/sysupgrade.conf 2>/dev/null || echo /etc/yamabiko/ >> /etc/sysupgrade.conf
+if [ -f /rom/etc/init.d/yamabiko ] && { ! cmp -s /rom/etc/init.d/yamabiko /etc/init.d/yamabiko 2>/dev/null || [ ! -x /etc/init.d/yamabiko ]; }; then
+	cp -f /rom/etc/init.d/yamabiko /etc/init.d/yamabiko && chmod 755 /etc/init.d/yamabiko
+fi
+if ls /etc/yamabiko/*.toml >/dev/null 2>&1; then
+	{ [ -e /etc/rc.d/S95yamabiko ] && [ -e /etc/rc.d/K10yamabiko ]; } || /etc/init.d/yamabiko enable
+	/etc/init.d/yamabiko start
+fi
+
 exit 0
