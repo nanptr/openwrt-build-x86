@@ -1,3 +1,8 @@
+25.12.6-r27 — 2026-12-20 08:38
+上游无新提交（重新构建）。
+本仓库变更：
+  - yamabiko: 固件内置只读兜底二进制与启动自愈
+
 25.12.6-r26 — 2026-12-19 17:58
 上游 openwrt-25.12 更新（5 个提交）：
   - wifi-scripts: fix: proxy ARP is incorrectly applied for WDS clients
