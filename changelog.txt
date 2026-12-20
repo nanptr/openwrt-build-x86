@@ -1,3 +1,12 @@
+25.12.6-r28 — 2026-12-20 18:19
+上游 openwrt-25.12 更新（6 个提交）：
+  - OpenWrt v25.12.7: revert to branch defaults
+  - OpenWrt v25.12.7: adjust config defaults
+  - hostapd: prune associations only after authorization again
+  - mt76: mt7915: take other entries of a station out of the RX search
+  - ipq806x: fap-421e: fix rgmii2 pinmux
+  - ipq806x: fix Fortinet FAP-421E LAN1 not transmitting
+
 25.12.6-r27 — 2026-12-20 08:38
 上游无新提交（重新构建）。
 本仓库变更：
@@ -72,24 +81,3 @@
 上游无新提交（重新构建）。
 本仓库变更：
   - config: 加入 WireGuard（kmod-wireguard / wireguard-tools / luci-proto-wireguard / rpcd-mod-wireguard）
-
-25.12.6-r16 — 2026-12-12 04:41
-上游 openwrt-25.12 更新（18 个提交）：
-  - airoha: an7581: wire Serdes ports to the SCU PHY provider
-  - airoha: an7581: replace USB patch with upstream version
-  - ramips: fix compatible of Wavlink WL-WN531G3-A2
-  - dropbear: fix authentication checks for root
-  - dropbear: update to 2026.95
-  - dropbear: enable P-384 by default and prefer it over P-256
-  - dropbear: enable ECDSA by default for backward compatibility
-  - dropbear: bump to 2026.94
-  - dropbear: drop obsolete rsa-sha2-256 pubkey patch
-  - dropbear: bump to 2026.92
-  - dropbear: bump to 2026.91
-  - kernel: qca8k: make MAC_PWR_SEL configurable from DT
-  - ipq806x: set qca8k MAC_PWR_SEL per board
-  - ipq806x: restore pre-DSA RGMII RX delay
-  - kernel: qca8k: document MAC_PWR_SEL voltage flags
-  - mvebu: ripe_atlas-v5: build initramfs as FIT with DTB
-  - uhttpd: harden default keygen ECC curve (P-384)
-  - uhttpd: use hexdump -v for the certificate ID
