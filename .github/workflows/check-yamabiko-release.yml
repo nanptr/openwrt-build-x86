@@ -1,0 +1,109 @@
+name: Check Yamabiko Release Updates
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '强制重新下载并打包当前版本的 yamabiko 二进制'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: check-yamabiko-release
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  TZ: Asia/Shanghai
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: Check and bundle yamabiko release
+      id: check
+      env:
+        INPUT_FORCE: ${{ inputs.force }}
+      run: |
+        if [ "${INPUT_FORCE:-}" = "true" ]; then
+          FORCE_UPDATE=1
+        else
+          FORCE_UPDATE=0
+        fi
+        export FORCE_UPDATE
+        ./scripts/check-yamabiko-release.sh
+
+    - name: Commit and push updated yamabiko bundle
+      id: commit
+      env:
+        TARGET_VERSION: ${{ steps.check.outputs.version }}
+      run: |
+        if git diff --quiet -- files/usr/share/yamabiko/yamabiko.gz yamabiko-version.txt \
+           && git diff --cached --quiet -- files/usr/share/yamabiko/yamabiko.gz yamabiko-version.txt \
+           && [ -z "$(git ls-files --others --exclude-standard -- files/usr/share/yamabiko/yamabiko.gz yamabiko-version.txt)" ]; then
+          echo "No changes to commit."
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add files/usr/share/yamabiko/yamabiko.gz yamabiko-version.txt
+
+        if git diff --cached --quiet; then
+          echo "No staged changes."
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        version="${TARGET_VERSION:-$(tr -d '[:space:]' < yamabiko-version.txt)}"
+        git commit -m "yamabiko: bump bundled client to ${version}"
+
+        pushed=0
+        for attempt in 1 2 3; do
+          if git pull --rebase && git push; then
+            pushed=1
+            break
+          fi
+          git rebase --abort 2>/dev/null || true
+          echo "Push attempt ${attempt} failed; retrying..."
+          sleep 3
+        done
+
+        if [ "$pushed" -ne 1 ]; then
+          echo "Failed to push after 3 attempts." >&2
+          exit 1
+        fi
+
+        echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+    # GITHUB_TOKEN 发起的 git push 不会触发 on: push 工作流，
+    # 因此成功推送新提交后显式通过 workflow_dispatch 触发固件构建。
+    - name: Trigger firmware build
+      if: steps.commit.outputs.pushed == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        for attempt in 1 2 3; do
+          if gh workflow run build-openwrt.yml --ref main; then
+            exit 0
+          fi
+          echo "Trigger build attempt ${attempt} failed; retrying..."
+          sleep 5
+        done
+        echo "Failed to trigger build-openwrt.yml after 3 attempts." >&2
+        exit 1

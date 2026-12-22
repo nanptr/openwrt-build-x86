@@ -58,6 +58,14 @@ GitHub Actions full source build for **x86_64 软路由（N100 双 2.5G 网口�
 - `/bin/ota` 与 `luci-app-ota` 读取 `version.latest` / `version.index` / `changelog.log` / `ota.footer.html`；请求时按需从 UCI 读取 `nikki` 代理配置（失败自动 `--noproxy '*'` 回落直连），不再使用 `/etc/ota-proxy.conf`
 - 工作流仍生成 `fw.json`，仅保留供外部工具参考（`/bin/ota` 与 `luci-app-ota` 不读取 `fw.json`）
 
+## Yamabiko 自动更新
+
+- 工作流：`.github/workflows/check-yamabiko-release.yml`（`Check Yamabiko Release Updates`），每 20 分钟自动运行 `scripts/check-yamabiko-release.sh` 检查上游 `AFK-in-RL/tsubasa` 最新正式版（忽略 draft/prerelease）
+- 配套客户端同步：检测到新版本后，确认 `AFK-in-RL/yamabiko` 同版本正式 release 及 `yamabiko-<ver>-linux-amd64.tar.gz` / `SHA256SUMS-<ver>` 资产齐全，校验 SHA256 与 `-version` 后写入内置二进制 `files/usr/share/yamabiko/yamabiko.gz` 并更新 `yamabiko-version.txt`（若客户端资产尚未就绪则安全跳过，等待下次定时检查）
+- 自动触发编译：工作流推送 `yamabiko.gz` / `yamabiko-version.txt` 更新提交后，显式通过 `workflow_dispatch`（`gh workflow run build-openwrt.yml --ref main`）触发固件构建；因为 `GITHUB_TOKEN` 的 `git push` 不会触发 `on: push` 工作流
+- 手动强制刷新：在 GitHub Actions → `Check Yamabiko Release Updates` → `Run workflow` 中勾选 `force` 即可强制重新下载并校验打包当前版本
+- 路由器端平滑升级：OTA 升级固件后，`files/etc/init.d/yamabiko` 的 `ensure_binary` 会对比 ROM 内置二进制与 `/opt/yamabiko/yamabiko` 的 `-version` 输出，版本不一致时自动原子替换并触发 procd 拉起新进程
+
 ## 使用
 
 1. 新建仓库（例如 `nanptr/openwrt-build-x86`），把本目录内容推上去
