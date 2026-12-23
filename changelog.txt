@@ -1,3 +1,9 @@
+25.12.7-r33 — 2026-12-23 21:42
+上游 openwrt-25.12 更新（1 个提交）：
+  - realtek: pcs: rtl931x: avoid reporting failure for USXGMII setup
+本仓库变更：
+  - yamabiko: bump bundled client to 310.34
+
 25.12.7-r31 — 2026-12-23 09:04
 上游 openwrt-25.12 更新（6 个提交）：
   - mpc85xx: p2020: refresh kernel config
@@ -90,8 +96,3 @@
   - ipq806x: mr42/mr52: power the TLC59108 LED controller
   - busybox: backport udhcpc, nslookup, tar and awk fixes
   - busybox: backport tar fixes from 1.38.0
-
-25.12.6-r17 — 2026-12-12 12:57
-上游无新提交（重新构建）。
-本仓库变更：
-  - config: 加入 WireGuard（kmod-wireguard / wireguard-tools / luci-proto-wireguard / rpcd-mod-wireguard）
