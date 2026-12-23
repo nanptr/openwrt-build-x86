@@ -1,3 +1,14 @@
+25.12.7-r31 — 2026-12-23 09:04
+上游 openwrt-25.12 更新（6 个提交）：
+  - mpc85xx: p2020: refresh kernel config
+  - mpc85xx: p2020: enable HIGHMEM
+  - mpc85xx: add support for CZ.NIC Turris 1.x
+  - mpc85xx: add LED driver for CZ.NIC Turris 1.x
+  - mpc85xx: p2020: disable the SD controller of the WatchGuard XTM330
+  - build: track target modules.mk in the kernel package scan
+本仓库变更：
+  - yamabiko: 自动检测 tsubasa release 打包同版本客户端并触发固件编译，升级内置 v310.30
+
 25.12.7-r29 — 2026-12-21 19:04
 上游无新提交（重新构建）。
 
