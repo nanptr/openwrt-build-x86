@@ -1,3 +1,12 @@
+25.12.7-r35 — 2026-12-25 14:45
+上游 openwrt-25.12 更新（4 个提交）：
+  - mtd mtdsplit-fit: fix fit not found case
+  - kernel: i2c: load PCA954x muxes during early boot
+  - nvram: pad the committed data with NULs
+  - mpc85xx: shrink the xz dictionary of the zImage
+本仓库变更：
+  - Remove built-in ZeroTier from N100 firmware image
+
 25.12.7-r33 — 2026-12-23 21:42
 上游 openwrt-25.12 更新（1 个提交）：
   - realtek: pcs: rtl931x: avoid reporting failure for USXGMII setup
@@ -89,10 +98,3 @@
   - build: publish Packages.manifest for apk repositories
   - build: add additional apk tags
   - bmips: sercomm: use the relocate loader for the kernel
-
-25.12.6-r18 — 2026-12-13 03:21
-上游 openwrt-25.12 更新（4 个提交）：
-  - net: mediatek: retire only the expired bridge subflow
-  - ipq806x: mr42/mr52: power the TLC59108 LED controller
-  - busybox: backport udhcpc, nslookup, tar and awk fixes
-  - busybox: backport tar fixes from 1.38.0
