@@ -21,7 +21,6 @@ GitHub Actions full source build for **x86_64 软路由（N100 双 2.5G 网口�
 - LuCI on `nginx`（`luci-nginx`，443 自签证书 + 80 跳转）
 - `docker` / `dockerd` / `docker-compose`，cgroup 选项已开
 - `luci-app-nikki` + `nikki`（mihomo，feed: OpenWrt-nikki）—— 与 R6C 同一套六出口方案
-- `zerotier` + `luci-app-zerotier`
 - `luci-app-diskman` / `luci-app-dockerman` / `luci-app-ttyd`（nginx `/ttyd/` 同源反代）/ `luci-app-ota`
 - `ddns-scripts` 及 aliyun/cloudflare/dnspod/freedns/godaddy 提供商
 - 透明代理内核模块：`kmod-tun`、`kmod-nf-socket`、`kmod-nft-socket`、`kmod-nft-tproxy`
@@ -35,7 +34,6 @@ GitHub Actions full source build for **x86_64 软路由（N100 双 2.5G 网口�
 | WAN | `eth0`，`dhcp` + `dhcpv6` |
 | LAN | `br-lan`（桥 `eth1`），`192.168.10.1/24` |
 | ttyd | `127.0.0.1:7681`，nginx 反代 `/ttyd/` |
-| ZeroTier | 防火墙 zone `zerotier`，设备名 `ztyous6nse` |
 
 **网口顺序**：x86 的 `eth0`/`eth1` 由 PCI 枚举顺序决定，不同主板可能相反。插上后如果 WAN/LAN 反了，任选其一：
 
@@ -91,4 +89,4 @@ GitHub Actions full source build for **x86_64 软路由（N100 双 2.5G 网口�
 | OTA 机型判定 | `friendlyarm,nanopi-r6c`（`board_name`） | `DISTRIB_TARGET=x86/*` |
 | 发布镜像 | `*-squashfs-sysupgrade.img.gz` | `*-squashfs-combined-efi.img.gz` |
 
-其余（nikki、docker、zerotier、diskman、ttyd、ota、ddns、uci-defaults 主体逻辑）保持一致，方便两台机器共用一套运维习惯。
+其余（nikki、docker、diskman、ttyd、ota、ddns、uci-defaults 主体逻辑）保持一致，方便两台机器共用一套运维习惯；本仓库自 2026-12-25 起不再内置 ZeroTier，N100↔R76S 互联改用单独部署的 EasyTier（不在固件构建内）。

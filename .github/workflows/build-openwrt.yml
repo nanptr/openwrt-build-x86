@@ -144,16 +144,12 @@ jobs:
     - name: Add third-party package sources
       run: |
         cd openwrt
-        # zerotier (sbwml fork)
-        rm -rf feeds/packages/net/zerotier
-        git clone --depth=1 https://github.com/sbwml/feeds_packages_net_zerotier feeds/packages/net/zerotier
-
-        # luci-app-zerotier (not in official LuCI feed; sparse checkout from ImmortalWrt)
+        # luci.mk for third-party LuCI packages under package/new/ (e.g. luci-app-diskman, luci-app-ota)
         # ../../luci.mk resolves to package/luci.mk, so keep it at package/ root
-        rm -rf package/new/iwrt-luci package/new/luci-app-zerotier package/luci.mk
+        rm -rf package/new/iwrt-luci
         git clone --depth=1 --filter=blob:none --sparse https://github.com/immortalwrt/luci package/new/iwrt-luci
-        git -C package/new/iwrt-luci sparse-checkout set --skip-checks applications/luci-app-zerotier luci.mk
-        mv package/new/iwrt-luci/applications/luci-app-zerotier package/new/luci-app-zerotier
+        git -C package/new/iwrt-luci sparse-checkout set --skip-checks luci.mk
+        rm -rf package/luci.mk
         mv package/new/iwrt-luci/luci.mk package/luci.mk
         rm -rf package/new/iwrt-luci
 
@@ -177,7 +173,8 @@ jobs:
         cd openwrt
         unset FILES FILES_DIR
         make defconfig
-        grep -E 'CONFIG_TARGET_|CONFIG_PACKAGE_(dockerd|docker|docker-compose|nginx-ssl|luci-nginx|nikki|luci-app-zerotier|luci-app-nikki|kmod-wireguard|wireguard-tools|luci-proto-wireguard|rpcd-mod-wireguard)|CONFIG_LUCI_LANG_zh_Hans|CONFIG_KERNEL_CGROUP_DEVICE|CONFIG_DOCKER_CGROUP_OPTIONS' .config
+        grep -E 'CONFIG_TARGET_|CONFIG_PACKAGE_(dockerd|docker|docker-compose|nginx-ssl|luci-nginx|nikki|luci-app-nikki|kmod-wireguard|wireguard-tools|luci-proto-wireguard|rpcd-mod-wireguard)|CONFIG_LUCI_LANG_zh_Hans|CONFIG_KERNEL_CGROUP_DEVICE|CONFIG_DOCKER_CGROUP_OPTIONS' .config
+        if grep -qE '^CONFIG_PACKAGE_(luci-app-)?zerotier=y' .config; then echo "ERROR: ZeroTier must not be enabled in firmware config" >&2; exit 1; fi
 
     - name: Download packages
       run: |
