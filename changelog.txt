@@ -1,3 +1,10 @@
+25.12.7-r40 — 2026-12-29 04:37
+上游无新提交（重新构建）。
+本仓库变更：
+  - yamabiko: bump bundled client to 313.43
+  - yamabiko: bump bundled client to 313.34
+  - yamabiko: bump bundled client to 313.33
+
 25.12.7-r37 — 2026-12-27 17:59
 上游无新提交（重新构建）。
 本仓库变更：
@@ -74,21 +81,3 @@
   - dropbear: enable support for ECC P-521 curve
   - hostapd: fix security problems
   - dnsmasq: cherrypick upstream to fix CVEs/vulns+bug (4)
-
-25.12.6-r22 — 2026-12-16 23:38
-上游 openwrt-25.12 更新（15 个提交）：
-  - build: do not ignore apk del errors
-  - build: do not attempt to `apk del` unknown packages
-  - build: move --no-scripts argument out of apk_target definition
-  - kernel: net: bridge: fix ARP proxy MAC comparison
-  - umbim: register the network's DNS servers as peer DNS
-  - build: skip Linksys factory image padding without PAGESIZE
-  - kernel: bump 6.12 to 6.12.122
-  - ipq806x: mr52: mux bit-banged mdio pins to gpio function
-  - airoha: use Airoha I2C compatible for AN7581 and AN7583
-  - airoha: backport i2c patch merged upstream
-  - Revert "build: add additional apk tags"
-  - ustream-ssl: cherry pick security fixes
-  - libiwinfo: update to Git HEAD (2026-12-16)
-  - libiwinfo: update to Git HEAD (2026-12-08)
-  - nat46: update to Git HEAD (2026-12-14)
