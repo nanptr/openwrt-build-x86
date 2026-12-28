@@ -163,4 +163,19 @@ if ls /etc/yamabiko/*.toml >/dev/null 2>&1; then
 	/etc/init.d/yamabiko start
 fi
 
+# yamabiko-jp3：独立自定义 overlay 服务（不在 /rom 中），sysupgrade 会保留 init 脚本
+# 但不保留 /etc/rc.d 软链；仅当脚本存在且可执行时保留清单条目，配置存在时按需重建软链并启动
+if [ -x /etc/init.d/yamabiko-jp3 ]; then
+	if ! grep -Fqx '/etc/init.d/yamabiko-jp3' /etc/sysupgrade.conf 2>/dev/null; then
+		if [ -s /etc/sysupgrade.conf ] && [ -n "$(tail -c 1 /etc/sysupgrade.conf 2>/dev/null)" ]; then
+			{ printf '\n' >> /etc/sysupgrade.conf; } 2>/dev/null || true
+		fi
+		{ printf '%s\n' '/etc/init.d/yamabiko-jp3' >> /etc/sysupgrade.conf; } 2>/dev/null || true
+	fi
+	if [ -f /etc/yamabiko/jp3.toml ]; then
+		{ [ -e /etc/rc.d/S96yamabiko-jp3 ] && [ -e /etc/rc.d/K10yamabiko-jp3 ]; } || /etc/init.d/yamabiko-jp3 enable || true
+		/etc/init.d/yamabiko-jp3 start || true
+	fi
+fi
+
 exit 0
