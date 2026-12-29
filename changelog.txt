@@ -1,3 +1,8 @@
+25.12.7-r41 — 2026-12-29 09:28
+上游无新提交（重新构建）。
+本仓库变更：
+  - uci-defaults: restore yamabiko-jp3 autostart after sysupgrade
+
 25.12.7-r40 — 2026-12-29 04:37
 上游无新提交（重新构建）。
 本仓库变更：
