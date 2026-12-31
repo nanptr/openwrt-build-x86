@@ -86,6 +86,134 @@ if [ -x /etc/init.d/nginx ] && ! /etc/init.d/nginx running; then
 	/etc/init.d/nginx start
 fi
 
+# --- ZeroTier 默认网络（90bd27afb5705f59）、防火墙区域（zt+）与自启 ---
+# 不设置 config_path，沿用包默认 /var/lib/zerotier-one；节点 identity secret 由包 init
+# 写回 UCI zerotier.global.secret（/etc/config/zerotier 属 conffiles，跨重启与 OTA 保留）。
+zt_target_id='90bd27afb5705f59'
+zt_placeholder_id='8056c2e21c000001'
+
+if [ -z "$(uci -q get zerotier.global)" ]; then
+	uci set zerotier.global=zerotier || {
+		echo "99-x86-64-defaults: FAILED to create zerotier.global" >&2
+		exit 1
+	}
+fi
+if ! {
+	uci set zerotier.global.enabled='1' &&
+	uci set zerotier.global.fw_allow_input='1'
+}; then
+	echo "99-x86-64-defaults: FAILED to configure zerotier.global" >&2
+	exit 1
+fi
+
+zt_net_scan="$(uci show zerotier 2>/dev/null | awk -v target="$zt_target_id" -v placeholder="$zt_placeholder_id" '
+	BEGIN { sq = sprintf("%c", 39) }
+	/^zerotier\.[^.=]+=network$/ {
+		sec = $0
+		sub(/^zerotier\./, "", sec)
+		sub(/=network$/, "", sec)
+		if (!(sec in seen)) {
+			seen[sec] = 1
+			order[++n] = sec
+		}
+		next
+	}
+	/^zerotier\.[^.=]+\.id=/ {
+		line = $0
+		sub(/^zerotier\./, "", line)
+		idx = index(line, ".id=")
+		if (idx > 1) {
+			sec = substr(line, 1, idx - 1)
+			val = substr(line, idx + 4)
+			if (length(val) >= 2 &&
+			    ((substr(val, 1, 1) == sq && substr(val, length(val), 1) == sq) ||
+			     (substr(val, 1, 1) == "\"" && substr(val, length(val), 1) == "\""))) {
+				val = substr(val, 2, length(val) - 2)
+			}
+			net_id[sec] = val
+		}
+	}
+	END {
+		for (i = 1; i <= n; i++) {
+			sec = order[i]
+			val = net_id[sec]
+			if (val == target) {
+				printf "TARGET %s\n", sec
+			} else if (val != "" && val != placeholder) {
+				printf "CUSTOM %s\n", sec
+			}
+		}
+	}
+')"
+zt_target_secs="$(printf '%s\n' "$zt_net_scan" | awk '$1 == "TARGET" {print $2}')"
+zt_custom_secs="$(printf '%s\n' "$zt_net_scan" | awk '$1 == "CUSTOM" {print $2}')"
+
+if [ -n "$zt_target_secs" ]; then
+	for zt_sec in $zt_target_secs; do
+		uci set "zerotier.${zt_sec}.enabled=1" || {
+			echo "99-x86-64-defaults: FAILED to enable zerotier.${zt_sec}" >&2
+			exit 1
+		}
+	done
+elif [ -z "$zt_custom_secs" ]; then
+	if [ -n "$(uci -q get zerotier.nw90bd27af)" ]; then
+		echo "99-x86-64-defaults: zerotier.nw90bd27af already exists with unexpected id" >&2
+		exit 1
+	fi
+	if ! {
+		uci set zerotier.nw90bd27af=network &&
+		uci set zerotier.nw90bd27af.enabled='1' &&
+		uci set zerotier.nw90bd27af.id="$zt_target_id" &&
+		uci set zerotier.nw90bd27af.allow_managed='1' &&
+		uci set zerotier.nw90bd27af.allow_global='0' &&
+		uci set zerotier.nw90bd27af.allow_default='0' &&
+		uci set zerotier.nw90bd27af.allow_dns='0' &&
+		uci set zerotier.nw90bd27af.fw_allow_input='0' &&
+		uci set zerotier.nw90bd27af.fw_allow_forward='0'
+	}; then
+		echo "99-x86-64-defaults: FAILED to create zerotier.nw90bd27af" >&2
+		exit 1
+	fi
+fi
+
+uci commit zerotier || {
+	echo "99-x86-64-defaults: FAILED to commit zerotier config" >&2
+	exit 1
+}
+
+if ! {
+	uci set firewall.zerotier=zone &&
+	uci set firewall.zerotier.name='zerotier'
+}; then
+	echo "99-x86-64-defaults: FAILED to initialize firewall.zerotier zone" >&2
+	exit 1
+fi
+uci -q delete firewall.zerotier.device || true
+if ! {
+	uci add_list firewall.zerotier.device='zt+' &&
+	uci set firewall.zerotier.input='ACCEPT' &&
+	uci set firewall.zerotier.output='ACCEPT' &&
+	uci set firewall.zerotier.forward='ACCEPT' &&
+	uci set firewall.zerotier.masq='0' &&
+	uci set firewall.lan_to_zerotier=forwarding &&
+	uci set firewall.lan_to_zerotier.src='lan' &&
+	uci set firewall.lan_to_zerotier.dest='zerotier' &&
+	uci set firewall.zerotier_to_lan=forwarding &&
+	uci set firewall.zerotier_to_lan.src='zerotier' &&
+	uci set firewall.zerotier_to_lan.dest='lan' &&
+	uci commit firewall
+}; then
+	echo "99-x86-64-defaults: FAILED to configure firewall zerotier zone" >&2
+	exit 1
+fi
+
+if [ -x /etc/init.d/zerotier ]; then
+	/etc/init.d/zerotier enable || {
+		echo "99-x86-64-defaults: FAILED to enable zerotier service" >&2
+		exit 1
+	}
+fi
+
 # 清理旧版本遗留的代理配置与 sysupgrade 清单条目（新版 /bin/ota 运行时读取 uci）
 sed -i '\#^/etc/ota-proxy.conf$#d' /etc/sysupgrade.conf 2>/dev/null || true
 rm -f /etc/ota-proxy.conf
