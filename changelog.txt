@@ -1,3 +1,9 @@
+25.12.7-r45 — 2026-12-31 18:41
+上游无新提交（重新构建）。
+本仓库变更：
+  - fix(ci): ignore package index manifests in kernel version lookup
+  - Restore built-in ZeroTier (network 90bd27afb5705f59)
+
 25.12.7-r43 — 2026-12-30 19:03
 上游 openwrt-25.12 更新（1 个提交）：
   - ath79: fix reset button polarity on Xiaomi AIoT AC2350
@@ -84,14 +90,3 @@
 上游无新提交（重新构建）。
 本仓库变更：
   - ota: 修补 sysupgrade 后 /etc/nginx/uci.conf 丢失导致 LuCI 失联
-
-25.12.6-r24 — 2026-12-18 18:15
-上游 openwrt-25.12 更新（8 个提交）：
-  - airoha: add pinctrl fixes for AN7581 and AN7583
-  - airoha: an7583: remove SFP nodes from SoC DTSI
-  - airoha: an7581: add airoha,chip-scu phandle to scuclk node
-  - airoha: an7583: add TRNG node to the SoC dtsi
-  - ca-certificates: update to 20261130
-  - dropbear: enable support for ECC P-521 curve
-  - hostapd: fix security problems
-  - dnsmasq: cherrypick upstream to fix CVEs/vulns+bug (4)
