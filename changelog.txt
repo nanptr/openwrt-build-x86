@@ -1,3 +1,9 @@
+25.12.7-r46 — 2027-01-01 19:26
+上游 openwrt-25.12 更新（3 个提交）：
+  - wifi-scripts: emit a raw 64-hex PSK unquoted for station mode
+  - gpio-button-hotplug: accept GPIO buttons with explicit IRQs
+  - generic: mv88e6xxx: use the default CPU port for trapped frames
+
 25.12.7-r45 — 2026-12-31 18:41
 上游无新提交（重新构建）。
 本仓库变更：
